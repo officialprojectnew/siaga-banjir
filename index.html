@@ -1058,6 +1058,33 @@ function doPost(e) {
         let metaSaveTimer = null;
         let idbDb = null;
 
+        // ==================== SAFE STORAGE HELPERS ====================
+        function safeStorageGet(storage, key) {
+            try {
+                return storage ? storage.getItem(key) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeStorageSet(storage, key, value) {
+            try {
+                if (storage) storage.setItem(key, value);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function safeStorageRemove(storage, key) {
+            try {
+                if (storage) storage.removeItem(key);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         // ==================== ADMIN AUTH & PASSWORD ====================
         async function hashPasswordSHA256(plainText) {
             if (window.crypto && window.crypto.subtle) {
@@ -1069,7 +1096,7 @@ function doPost(e) {
         }
 
         async function ensureDefaultAdminAuth() {
-            const existing = localStorage.getItem(ADMIN_AUTH_KEY);
+            const existing = safeStorageGet(window.localStorage, ADMIN_AUTH_KEY);
             if (existing) {
                 try {
                     const parsed = JSON.parse(existing);
@@ -1081,52 +1108,43 @@ function doPost(e) {
                 passwordHash: await hashPasswordSHA256('admin123'),
                 updatedAt: new Date().toISOString()
             };
-            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(defaultAuth));
+            safeStorageSet(window.localStorage, ADMIN_AUTH_KEY, JSON.stringify(defaultAuth));
             return defaultAuth;
         }
 
         function isAdminAuthenticated() {
-            try {
-                if (window.sessionStorage && sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true') return true;
-            } catch (e) { /* ignore storage access error */ }
+            if (safeStorageGet(window.sessionStorage, ADMIN_SESSION_KEY) === 'true') return true;
 
-            let rawLocal = null;
-            try {
-                if (window.localStorage) rawLocal = localStorage.getItem(ADMIN_SESSION_LOCAL_KEY);
-            } catch (e) { /* ignore storage access error */ }
-
+            const rawLocal = safeStorageGet(window.localStorage, ADMIN_SESSION_LOCAL_KEY);
             if (!rawLocal) return false;
+
             if (rawLocal === 'true') {
-                try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch (e) {}
+                safeStorageSet(window.sessionStorage, ADMIN_SESSION_KEY, 'true');
                 return true;
             }
             try {
                 const session = JSON.parse(rawLocal);
                 if (session && session.authenticated && Number(session.expiresAt) > Date.now()) {
-                    try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch (e) {}
+                    safeStorageSet(window.sessionStorage, ADMIN_SESSION_KEY, 'true');
                     return true;
                 }
-                localStorage.removeItem(ADMIN_SESSION_LOCAL_KEY);
+                safeStorageRemove(window.localStorage, ADMIN_SESSION_LOCAL_KEY);
             } catch (e) {
-                try { localStorage.removeItem(ADMIN_SESSION_LOCAL_KEY); } catch (_) {}
+                safeStorageRemove(window.localStorage, ADMIN_SESSION_LOCAL_KEY);
             }
             return false;
         }
 
         function persistAdminSession(username, remember = true) {
-            try { sessionStorage.setItem(ADMIN_SESSION_KEY, 'true'); } catch (e) {}
-            try {
-                if (remember) {
-                    localStorage.setItem(ADMIN_SESSION_LOCAL_KEY, JSON.stringify({
-                        authenticated: true,
-                        username,
-                        expiresAt: Date.now() + ADMIN_SESSION_TTL_MS
-                    }));
-                } else {
-                    localStorage.removeItem(ADMIN_SESSION_LOCAL_KEY);
-                }
-            } catch (e) {
-                console.warn('Gagal menyimpan sesi ke localStorage:', e);
+            safeStorageSet(window.sessionStorage, ADMIN_SESSION_KEY, 'true');
+            if (remember) {
+                safeStorageSet(window.localStorage, ADMIN_SESSION_LOCAL_KEY, JSON.stringify({
+                    authenticated: true,
+                    username,
+                    expiresAt: Date.now() + ADMIN_SESSION_TTL_MS
+                }));
+            } else {
+                safeStorageRemove(window.localStorage, ADMIN_SESSION_LOCAL_KEY);
             }
         }
 
@@ -1180,8 +1198,8 @@ function doPost(e) {
                 'Keluar dari Sesi Admin',
                 'Apakah Anda yakin ingin keluar dari dashboard admin?',
                 () => {
-                    sessionStorage.removeItem(ADMIN_SESSION_KEY);
-                    localStorage.removeItem(ADMIN_SESSION_LOCAL_KEY);
+                    safeStorageRemove(window.sessionStorage, ADMIN_SESSION_KEY);
+                    safeStorageRemove(window.localStorage, ADMIN_SESSION_LOCAL_KEY);
                     setAuthOverlayVisible(true);
                     showToast('Anda telah keluar dari sesi admin');
                 }
@@ -1189,7 +1207,10 @@ function doPost(e) {
         }
 
         function openChangePasswordModal() {
-            const auth = JSON.parse(localStorage.getItem(ADMIN_AUTH_KEY) || '{"username":"admin"}');
+            let auth = { username: 'admin' };
+            try {
+                auth = JSON.parse(safeStorageGet(window.localStorage, ADMIN_AUTH_KEY) || '{"username":"admin"}');
+            } catch (e) {}
             openModal('Ubah Password Admin', `
                 <div class="space-y-3 text-xs">
                     <div>
@@ -1217,8 +1238,19 @@ function doPost(e) {
                             <button type="button" onclick="togglePasswordVisibility('cp-confirm', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button>
                         </div>
                     </div>
+                    <p id="cp-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
                 </div>
             `, async (fd) => {
+                const errEl = document.getElementById('cp-error');
+                const setCpError = (msg) => {
+                    if (errEl) {
+                        errEl.textContent = msg;
+                        errEl.classList.remove('hidden');
+                    } else {
+                        showToast(msg);
+                    }
+                };
+
                 const newUsername = (fd.get('username') || '').trim().toLowerCase();
                 const currentPassword = fd.get('currentPassword') || '';
                 const newPassword = fd.get('newPassword') || '';
@@ -1228,16 +1260,16 @@ function doPost(e) {
                 const currentHash = await hashPasswordSHA256(currentPassword);
 
                 if (currentHash !== currentAuth.passwordHash) {
-                    showToast('Password saat ini salah; perubahan dibatalkan');
-                    return;
+                    setCpError('Password saat ini salah; perubahan dibatalkan.');
+                    return false;
                 }
                 if (newPassword.length < 6) {
-                    showToast('Password baru minimal 6 karakter');
-                    return;
+                    setCpError('Password baru minimal 6 karakter.');
+                    return false;
                 }
                 if (newPassword !== confirmPassword) {
-                    showToast('Konfirmasi password baru tidak cocok');
-                    return;
+                    setCpError('Konfirmasi password baru tidak cocok.');
+                    return false;
                 }
 
                 const updatedAuth = {
@@ -1245,8 +1277,9 @@ function doPost(e) {
                     passwordHash: await hashPasswordSHA256(newPassword),
                     updatedAt: new Date().toISOString()
                 };
-                localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(updatedAuth));
+                safeStorageSet(window.localStorage, ADMIN_AUTH_KEY, JSON.stringify(updatedAuth));
                 showToast('Password & username admin berhasil diperbarui');
+                return true;
             });
         }
 
@@ -1603,7 +1636,7 @@ function doPost(e) {
         async function saveExplicitly() {
             await saveToLocalCache(appData);
             if (isAdminAuthenticated()) {
-                const authRaw = localStorage.getItem(ADMIN_AUTH_KEY);
+                const authRaw = safeStorageGet(window.localStorage, ADMIN_AUTH_KEY);
                 let username = 'admin';
                 try { username = JSON.parse(authRaw).username || 'admin'; } catch (e) {}
                 persistAdminSession(username, true);
@@ -1634,11 +1667,13 @@ function doPost(e) {
                     <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 transition shadow-sm">Simpan</button>
                 </div>
             `;
-            modalSubmitHandler = (e) => {
+            modalSubmitHandler = async (e) => {
                 e.preventDefault();
                 const fd = new FormData(form);
-                onSubmit(fd);
-                closeModal();
+                const result = await onSubmit(fd);
+                if (result !== false) {
+                    closeModal();
+                }
             };
             form.onsubmit = modalSubmitHandler;
             const backdrop = document.getElementById('modal-backdrop');
@@ -2259,9 +2294,9 @@ function doPost(e) {
                 { Keterangan: "Status Tanggap", Nilai: m.status },
                 { Keterangan: "Lurah", Nilai: m.lurah },
                 { Keterangan: "Kontak Posko", Nilai: m.kontak },
-                { Keterangan: "Total KK Terdampak", Nilai: appData.wilayah.reduce((a, b) => a + b.kk, 0) },
-                { Keterangan: "Total Jiwa Terdampak", Nilai: appData.wilayah.reduce((a, b) => a + b.jiwa, 0) },
-                { Keterangan: "Total Mengungsi", Nilai: appData.wilayah.reduce((a, b) => a + b.mengungsi, 0) }
+                { Keterangan: "Total KK Terdampak", Nilai: appData.wilayah.reduce((a, b) => a + Number(b.kk || 0), 0) },
+                { Keterangan: "Total Jiwa Terdampak", Nilai: appData.wilayah.reduce((a, b) => a + Number(b.jiwa || 0), 0) },
+                { Keterangan: "Total Mengungsi", Nilai: appData.wilayah.reduce((a, b) => a + Number(b.mengungsi || 0), 0) }
             ]);
             XLSX.utils.book_append_sheet(wb, wsSummary, "Ringkasan");
 
@@ -2318,12 +2353,17 @@ function doPost(e) {
         }
 
         window.onload = async function() {
-            await ensureDefaultAdminAuth();
-            const authenticated = isAdminAuthenticated();
-            setAuthOverlayVisible(!authenticated);
-            await loadData();
-            refreshAll();
-            setAuthOverlayVisible(!isAdminAuthenticated());
+            try {
+                await ensureDefaultAdminAuth();
+                const authenticated = isAdminAuthenticated();
+                setAuthOverlayVisible(!authenticated);
+                await loadData();
+                refreshAll();
+                setAuthOverlayVisible(!isAdminAuthenticated());
+            } catch (err) {
+                console.error('Init error:', err);
+                setAuthOverlayVisible(!isAdminAuthenticated());
+            }
         };
     </script>
 </body>
