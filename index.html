@@ -427,10 +427,6 @@
                     <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                     <span>Kerusakan & Kebutuhan</span>
                 </button>
-                <button onclick="switchTab('laporan')" id="nav-laporan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span>Laporan & Cetak</span>
-                </button>
                 <div class="pt-3 mt-3 border-t border-slate-800 space-y-1">
                     <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-amber-300 hover:bg-navy-800 hover:text-amber-200">
                         <i data-lucide="key-round" class="w-4 h-4"></i>
@@ -488,10 +484,6 @@
                 <button onclick="saveExplicitly()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     Simpan
-                </button>
-                <button onclick="window.print()" class="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    Cetak Sitrep
                 </button>
                 <button onclick="exportToExcel()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="download" class="w-4 h-4"></i>
@@ -843,39 +835,101 @@
         <section id="tab-laporan" class="tab-section hidden space-y-6">
             <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 max-w-4xl mx-auto">
                 <!-- Kop Surat Resmi -->
-                <div class="text-center border-b-4 border-double border-slate-800 pb-4 mb-6">
-                    <p class="text-xs uppercase tracking-widest font-semibold text-slate-600">Pemerintah Kota/Kabupaten <span id="print-kota"></span></p>
-                    <p class="text-sm uppercase tracking-wider font-bold text-slate-800">Kecamatan <span id="print-kecamatan"></span></p>
-                    <h2 class="text-xl md:text-2xl font-extrabold uppercase text-navy-900 mt-1">KELURAHAN <span id="print-kelurahan"></span></h2>
-                    <p class="text-xs text-slate-500 mt-1">Laporan Situasi (Sitrep) Penanganan Bencana Banjir • Hotline Posko: <span id="print-kontak"></span></p>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-6 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <div><span class="text-slate-500 block">Tanggal Laporan:</span><strong id="print-tanggal" class="text-slate-900"></strong></div>
-                    <div><span class="text-slate-500 block">Pemutakhiran:</span><strong id="print-waktu" class="text-slate-900"></strong> WIB</div>
-                    <div><span class="text-slate-500 block">Status Tanggap:</span><strong id="print-status" class="text-red-700"></strong></div>
-                    <div><span class="text-slate-500 block">Penanggung Jawab:</span><strong id="print-lurah" class="text-slate-900"></strong></div>
-                </div>
-
-                <div id="print-summary-content" class="space-y-6 text-xs">
-                    <!-- Generated dynamically -->
-                </div>
-
-                <div class="mt-10 pt-4 flex justify-end">
-                    <div class="text-center w-64 text-xs">
-                        <p><span id="print-sign-kota"></span>, <span id="print-sign-date"></span></p>
-                        <p class="font-semibold mt-1">Lurah <span id="print-sign-kelurahan"></span></p>
-                        <div class="h-16"></div>
-                        <p class="font-bold underline" id="print-sign-lurah"></p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left border-b-4 border-double border-slate-800 pb-4 mb-6">
+                    <div class="bg-navy-900 p-1.5 rounded-xl border border-amber-400/50 shadow-sm shrink-0">
+                        <svg viewBox="0 0 144 172" class="w-16 h-20 overflow-visible" aria-label="Logo Kota Bekasi" role="img">
+                            <defs>
+                                <radialGradient id="bekasi-green-p" cx="50%" cy="38%" r="65%">
+                                    <stop offset="0%" stop-color="#22c55e"/>
+                                    <stop offset="55%" stop-color="#15803d"/>
+                                    <stop offset="100%" stop-color="#14532d"/>
+                                </radialGradient>
+                                <linearGradient id="bekasi-gold-p" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#fef08a"/>
+                                    <stop offset="50%" stop-color="#eab308"/>
+                                    <stop offset="100%" stop-color="#854d0e"/>
+                                </linearGradient>
+                                <linearGradient id="bekasi-ribbon-silver-p" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#64748b"/>
+                                    <stop offset="50%" stop-color="#f8fafc"/>
+                                    <stop offset="100%" stop-color="#64748b"/>
+                                </linearGradient>
+                                <path id="patriot-arc-print" d="M 28 148 Q 72 170 116 148"/>
+                            </defs>
+                            <path d="M21 134 L4 152 L22 159 L30 148 Q72 173 114 148 L122 159 L140 152 L123 134 L108 140 Q72 162 36 140 Z" fill="#dc2626" stroke="#450a0a" stroke-width="1.4" stroke-linejoin="round"/>
+                            <path d="M25 138 L12 151 L23 155 L32 145 Q72 167 112 145 L121 155 L132 151 L119 138 L106 143 Q72 162 38 143 Z" fill="url(#bekasi-ribbon-silver-p)" stroke="#0f172a" stroke-width="1.1" stroke-linejoin="round"/>
+                            <text font-size="10.2" font-weight="900" fill="#0f172a" letter-spacing="1">
+                                <textPath href="#patriot-arc-print" startOffset="50%" text-anchor="middle">KOTA PATRIOT</textPath>
+                            </text>
+                            <path d="M34 5 H110 V17 C122 18 130 23 130 35 V89 C130 119 101 134 72 143 C43 134 14 119 14 89 V35 C14 23 22 18 34 17 Z" fill="url(#bekasi-green-p)" stroke="url(#bekasi-gold-p)" stroke-width="5.6"/>
+                            <path d="M34 5 H110 V17 C122 18 130 23 130 35 V89 C130 119 101 134 72 143 C43 134 14 119 14 89 V35 C14 23 22 18 34 17 Z" fill="none" stroke="#0f172a" stroke-width="1.2"/>
+                            <path d="M17 98 H127 V92 C127 117 99 131 72 139 C45 131 17 117 17 92 Z" fill="#0284c7"/>
+                            <path d="M30 113 Q37 107 43 113 Q50 107 57 113 Q64 107 71 113 Q78 107 85 113 Q92 107 99 113 Q106 107 113 113" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+                            <path d="M39 124 Q47 118 55 124 Q63 118 72 124 Q80 118 88 124 Q96 118 104 124" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+                            <path d="M51 133 Q61 128 72 133 Q82 128 92 133" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M17 98 V67 H36 V98 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+                            <polygon points="15,67 27,58 38,67" fill="#cbd5e1" stroke="#0f172a" stroke-width="1"/>
+                            <rect x="22" y="75" width="3.2" height="17" fill="#15803d"/>
+                            <rect x="29.5" y="75" width="3.2" height="17" fill="#15803d"/>
+                            <path d="M108 98 V67 H127 V98 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+                            <polygon points="106,67 117,58 129,67" fill="#cbd5e1" stroke="#0f172a" stroke-width="1"/>
+                            <rect x="111.5" y="75" width="3.2" height="17" fill="#15803d"/>
+                            <rect x="119" y="75" width="3.2" height="17" fill="#15803d"/>
+                            <polygon points="40,86 104,86 115,96 98,108 46,108 29,96" fill="#cbd5e1" stroke="#334155" stroke-width="1.4"/>
+                            <polygon points="46,89 98,89 107,96 94,104 50,104 37,96" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                            <rect x="55" y="85" width="34" height="12" fill="#1e293b"/>
+                            <rect x="58" y="95" width="28" height="4" fill="#334155"/>
+                            <polygon points="55,85 55,28 72,11 89,28 89,85" fill="#ffffff" stroke="#475569" stroke-width="1.1"/>
+                            <rect x="62.5" y="21" width="3" height="64" fill="#cbd5e1"/>
+                            <rect x="70.5" y="13" width="3" height="72" fill="#cbd5e1"/>
+                            <rect x="78.5" y="21" width="3" height="64" fill="#cbd5e1"/>
+                            <path d="M62 117 C40 100 32 62 56 26" fill="none" stroke="#854d0e" stroke-width="2.2" stroke-linecap="round"/>
+                            <g fill="#facc15" stroke="#854d0e" stroke-width="1.1">
+                                <polygon points="56,21 60,26 65,26 61,30 63,36 58,33 53,36 55,30 51,26 55,26"/>
+                                <polygon points="48,34 53,39 58,39 54,44 56,50 51,47 46,50 48,44 43,39 48,39"/>
+                                <polygon points="43,49 48,54 54,54 49,59 52,65 46,62 41,65 43,59 38,54 43,54"/>
+                                <polygon points="42,65 48,70 53,70 49,75 51,81 46,78 40,81 42,75 37,70 42,70"/>
+                                <polygon points="47,80 53,85 58,85 54,90 56,96 51,93 46,96 48,90 43,85 47,85"/>
+                            </g>
+                            <path d="M82 117 C106 100 114 62 88 26" fill="none" stroke="#854d0e" stroke-width="2.2" stroke-linecap="round"/>
+                            <g fill="#fde047" stroke="#854d0e" stroke-width="0.85">
+                                <ellipse cx="89" cy="28" rx="2.3" ry="5.5" transform="rotate(-14 89 28)"/>
+                                <ellipse cx="94" cy="35" rx="2.5" ry="6" transform="rotate(14 94 35)"/>
+                                <ellipse cx="86" cy="38" rx="2.5" ry="6" transform="rotate(-26 86 38)"/>
+                                <ellipse cx="98" cy="44" rx="2.6" ry="6.2" transform="rotate(18 98 44)"/>
+                                <ellipse cx="89" cy="48" rx="2.6" ry="6.2" transform="rotate(-22 89 48)"/>
+                                <ellipse cx="101" cy="54" rx="2.6" ry="6.4" transform="rotate(22 101 54)"/>
+                                <ellipse cx="92" cy="58" rx="2.6" ry="6.4" transform="rotate(-18 92 58)"/>
+                                <ellipse cx="102" cy="64" rx="2.6" ry="6.4" transform="rotate(26 102 64)"/>
+                                <ellipse cx="93" cy="68" rx="2.6" ry="6.4" transform="rotate(-14 93 68)"/>
+                                <ellipse cx="101" cy="74" rx="2.6" ry="6.2" transform="rotate(28 101 74)"/>
+                                <ellipse cx="93" cy="78" rx="2.5" ry="6.2" transform="rotate(-10 93 78)"/>
+                                <ellipse cx="99" cy="84" rx="2.5" ry="6" transform="rotate(24 99 84)"/>
+                                <ellipse cx="92" cy="88" rx="2.4" ry="5.8" transform="rotate(-8 92 88)"/>
+                            </g>
+                            <path d="M41 119 L103 114" stroke="#854d0e" stroke-width="2.2" stroke-linecap="round"/>
+                            <g fill="#eab308" stroke="#713f12" stroke-width="0.8">
+                                <rect x="53" y="106" width="3.4" height="14" rx="1.4"/>
+                                <rect x="58.5" y="106" width="3.4" height="14" rx="1.4"/>
+                                <rect x="64" y="106" width="3.4" height="14" rx="1.4"/>
+                                <rect x="69.5" y="106" width="3.4" height="14" rx="1.4"/>
+                                <rect x="75" y="106" width="3.4" height="14" rx="1.4"/>
+                                <rect x="80.5" y="106" width="3.4" height="14" rx="1.4"/>
+                                <rect x="86" y="106" width="3.4" height="14" rx="1.4"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-widest font-semibold text-slate-600">Pemerintah Kota/Kabupaten <span id="print-kota"></span></p>
+                        <p class="text-sm uppercase tracking-wider font-bold text-slate-800">Kecamatan <span id="print-kecamatan"></span></p>
+                        <h2 class="text-xl md:text-2xl font-extrabold uppercase text-navy-900 mt-1">KELURAHAN <span id="print-kelurahan"></span></h2>
+                        <p class="text-xs text-slate-500 mt-1">Laporan Situasi (Sitrep) Penanganan Bencana Banjir • Hotline Posko: <span id="print-kontak"></span></p>
                     </div>
                 </div>
 
                 <div class="no-print mt-8 pt-6 border-t border-slate-200 flex flex-wrap justify-center gap-3">
                     <button onclick="saveExplicitly()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
                         <i data-lucide="save" class="w-4 h-4"></i> Simpan Data
-                    </button>
-                    <button onclick="window.print()" class="flex items-center gap-2 bg-navy-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
-                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Dokumen Resmi
                     </button>
                     <button onclick="exportToExcel()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Format Excel (.xlsx)
@@ -2090,27 +2144,39 @@ function doPost(e) {
         }
 
         function renderPrintReport() {
-            const m = appData.meta;
-            document.getElementById('print-kota').textContent = m.kota;
-            document.getElementById('print-kecamatan').textContent = m.kecamatan;
-            document.getElementById('print-kelurahan').textContent = m.kelurahan;
-            document.getElementById('print-kontak').textContent = m.kontak;
-            document.getElementById('print-tanggal').textContent = m.tanggal;
-            document.getElementById('print-waktu').textContent = m.waktu;
-            document.getElementById('print-status').textContent = m.status;
-            document.getElementById('print-lurah').textContent = m.lurah;
-            document.getElementById('print-sign-kota').textContent = m.kota;
-            document.getElementById('print-sign-date').textContent = m.tanggal;
-            document.getElementById('print-sign-kelurahan').textContent = m.kelurahan;
-            document.getElementById('print-sign-lurah').textContent = m.lurah;
+            const m = appData.meta || {};
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val ?? '';
+            };
 
-            const w = appData.wilayah.filter(x => x.status !== 'Aman' || x.kk > 0);
-            const totalKK = appData.wilayah.reduce((a, b) => a + Number(b.kk), 0);
-            const totalJiwa = appData.wilayah.reduce((a, b) => a + Number(b.jiwa), 0);
-            const totalMengungsi = appData.wilayah.reduce((a, b) => a + Number(b.mengungsi), 0);
-            const totalEst = appData.kerusakan.reduce((a, b) => a + Number(b.estimasi), 0);
+            setText('print-kota', m.kota);
+            setText('print-kecamatan', m.kecamatan);
+            setText('print-kelurahan', m.kelurahan);
+            setText('print-kontak', m.kontak);
+            setText('print-tanggal', m.tanggal);
+            setText('print-waktu', m.waktu);
+            setText('print-status', m.status);
+            setText('print-lurah', m.lurah);
+            setText('print-sign-kota', m.kota);
+            setText('print-sign-date', m.tanggal);
+            setText('print-sign-kelurahan', m.kelurahan);
+            setText('print-sign-lurah', m.lurah);
 
-            document.getElementById('print-summary-content').innerHTML = `
+            const summaryEl = document.getElementById('print-summary-content');
+            if (!summaryEl) return;
+
+            const wilayahList = Array.isArray(appData.wilayah) ? appData.wilayah : [];
+            const kerusakanList = Array.isArray(appData.kerusakan) ? appData.kerusakan : [];
+            const kebutuhanList = Array.isArray(appData.kebutuhan) ? appData.kebutuhan : [];
+
+            const w = wilayahList.filter(x => x.status !== 'Aman' || Number(x.kk || 0) > 0);
+            const totalKK = wilayahList.reduce((a, b) => a + Number(b.kk || 0), 0);
+            const totalJiwa = wilayahList.reduce((a, b) => a + Number(b.jiwa || 0), 0);
+            const totalMengungsi = wilayahList.reduce((a, b) => a + Number(b.mengungsi || 0), 0);
+            const totalEst = kerusakanList.reduce((a, b) => a + Number(b.estimasi || 0), 0);
+
+            summaryEl.innerHTML = `
                 <div>
                     <h4 class="font-bold uppercase text-navy-900 mb-2 border-b border-slate-300 pb-1">1. Ringkasan Dampak Utama</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -2131,7 +2197,7 @@ function doPost(e) {
                     <h4 class="font-bold uppercase text-navy-900 mb-2 border-b border-slate-300 pb-1">3. Kebutuhan Mendesak & Tindak Lanjut</h4>
                     <table class="w-full border-collapse border border-slate-300 text-[11px]">
                         <thead class="bg-slate-100"><tr><th class="border p-1.5">Kebutuhan</th><th class="border p-1.5">Volume</th><th class="border p-1.5">Instansi Tujuan</th><th class="border p-1.5">Prioritas</th></tr></thead>
-                        <tbody>${appData.kebutuhan.map(b => `<tr><td class="border p-1.5 font-semibold">${b.nama}</td><td class="border p-1.5">${b.volume}</td><td class="border p-1.5">${b.instansi}</td><td class="border p-1.5 text-center">${b.prioritas}</td></tr>`).join('')}</tbody>
+                        <tbody>${kebutuhanList.map(b => `<tr><td class="border p-1.5 font-semibold">${b.nama}</td><td class="border p-1.5">${b.volume}</td><td class="border p-1.5">${b.instansi}</td><td class="border p-1.5 text-center">${b.prioritas}</td></tr>`).join('')}</tbody>
                     </table>
                     <p class="mt-2 text-slate-600">Total Estimasi Kerugian Infrastruktur: <strong>${formatRupiah(totalEst)}</strong></p>
                 </div>
