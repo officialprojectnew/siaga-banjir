@@ -4,15 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SiagaBanjir Kelurahan - Sistem Pelaporan Situasi (Sitrep) Bencana</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- SheetJS (XLSX) for Excel Export -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 
     <script>
@@ -31,13 +26,11 @@
 
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
-        /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #e2e8f0; }
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-        /* Print Styles for Official Sitrep Document */
         @media print {
             body { background: white !important; color: black !important; font-size: 11px !important; }
             .no-print { display: none !important; }
@@ -53,7 +46,6 @@
 </head>
 <body class="flex flex-col md:flex-row min-h-screen antialiased">
 
-    <!-- Mobile Top Header -->
     <div class="no-print md:hidden bg-navy-900 text-white p-4 flex items-center justify-between sticky top-0 z-40 shadow-md">
         <div class="flex items-center gap-2.5">
             <div class="bg-teal-600 p-1.5 rounded-lg">
@@ -65,19 +57,15 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <button onclick="saveExplicitly()" class="p-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white" title="Simpan Data">
-                <i data-lucide="save" class="w-5 h-5"></i>
-            </button>
-            <button onclick="toggleSidebar()" class="p-2 rounded-lg bg-navy-800 hover:bg-slate-700" title="Menu">
+            <button onclick="manualSave()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-semibold">Simpan</button>
+            <button onclick="toggleSidebar()" class="p-2 rounded-lg bg-navy-800 hover:bg-slate-700">
                 <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
         </div>
     </div>
 
-    <!-- Sidebar Navigation -->
     <aside id="sidebar" class="no-print fixed md:sticky top-0 left-0 h-screen w-64 bg-navy-900 text-slate-200 flex flex-col justify-between z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl">
         <div>
-            <!-- Logo Area -->
             <div class="p-5 border-b border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="bg-gradient-to-br from-teal-500 to-teal-700 p-2 rounded-xl shadow-lg shadow-teal-900/40">
@@ -93,7 +81,6 @@
                 </button>
             </div>
 
-            <!-- Status Badge in Sidebar -->
             <div class="px-4 py-3 mx-3 mt-4 rounded-xl bg-navy-800 border border-slate-700/60">
                 <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Status Tanggap Saat Ini</p>
                 <div class="flex items-center gap-2 mt-1.5">
@@ -103,7 +90,6 @@
                 <p id="sidebar-kelurahan" class="text-xs text-slate-400 mt-1 truncate">Kelurahan Sukamaju</p>
             </div>
 
-            <!-- Navigation Menu -->
             <nav class="mt-4 px-3 space-y-1">
                 <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-teal-600 text-white shadow-sm">
                     <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
@@ -128,11 +114,10 @@
             </nav>
         </div>
 
-        <!-- Bottom Action Utilities -->
         <div class="p-4 border-t border-slate-800 space-y-2">
-            <button onclick="saveExplicitly()" class="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-500 text-white py-2.5 px-3 rounded-xl text-xs font-semibold transition shadow-sm">
+            <button onclick="manualSave()" class="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-500 text-white py-2.5 px-3 rounded-xl text-xs font-semibold transition shadow-sm">
                 <i data-lucide="save" class="w-4 h-4"></i>
-                Simpan Data
+                Simpan ke Database
             </button>
             <button onclick="exportToExcel()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 px-3 rounded-xl text-xs font-semibold transition shadow-sm">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -153,32 +138,28 @@
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                 Reset Data Contoh
             </button>
-            <p id="sidebar-db-note" class="text-[10px] text-center text-teal-400 pt-1">Mode Hybrid: Lokal & Cloud</p>
+            <p id="sidebar-db-note" class="text-[10px] text-center text-teal-400 pt-1">Database Lokal IndexedDB</p>
         </div>
     </aside>
 
-    <!-- Main Content Area -->
     <main class="main-content flex-1 p-4 md:p-6 lg:p-8 max-w-full overflow-x-hidden">
 
-        <!-- Toast Notification -->
         <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-navy-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
             <i data-lucide="check-circle-2" class="w-5 h-5 text-teal-400"></i>
             <span id="toast-msg">Perubahan berhasil disimpan</span>
         </div>
 
-        <!-- Top Page Bar (No Print) -->
         <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
                 <h2 id="page-title" class="text-xl md:text-2xl font-bold text-slate-900">Dashboard & Ringkasan Situasi</h2>
                 <p id="page-subtitle" class="text-xs md:text-sm text-slate-500 mt-0.5">Pemantauan real-time dampak banjir, pengungsian, dan kebutuhan logistik tingkat kelurahan.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <!-- Database Connection Status Indicator -->
-                <div id="db-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold shadow-sm">
-                    <span id="db-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    <span id="db-status-text">Menghubungkan...</span>
+                <div id="db-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shadow-sm">
+                    <span id="db-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="db-status-text">Database Lokal</span>
                 </div>
-                <button onclick="saveExplicitly()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                <button onclick="manualSave()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     Simpan
                 </button>
@@ -193,16 +174,17 @@
             </div>
         </div>
 
-        <!-- ==================== TAB 1: DASHBOARD & RINGKASAN ==================== -->
         <section id="tab-dashboard" class="tab-section space-y-6">
-
-            <!-- Report Header Card (Badge "Dapat diedit langsung" removed) -->
             <div class="card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i data-lucide="file-text" class="w-4 h-4 text-teal-600"></i>
                         <h3 class="text-sm font-bold text-slate-800">Identitas Laporan Situasi (Sitrep)</h3>
                     </div>
+                    <button type="button" onclick="manualSave()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1 rounded-full border border-teal-200 transition">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        Simpan
+                    </button>
                 </div>
                 <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
@@ -246,7 +228,6 @@
                 </div>
             </div>
 
-            <!-- KPI Cards Grid -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start justify-between">
                     <div>
@@ -314,9 +295,7 @@
                 </div>
             </div>
 
-            <!-- Charts Row -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Bar Chart -->
                 <div class="card lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
                         <div>
@@ -329,7 +308,6 @@
                     </div>
                 </div>
 
-                <!-- Doughnut Chart -->
                 <div class="card bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
                         <div>
@@ -342,10 +320,8 @@
                     </div>
                 </div>
             </div>
-
         </section>
 
-        <!-- ==================== TAB 2: DATA WILAYAH & KORBAN ==================== -->
         <section id="tab-wilayah" class="tab-section hidden space-y-5">
             <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50">
@@ -389,26 +365,19 @@
                                 <th class="no-print px-3 py-3 font-semibold text-center whitespace-nowrap">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="wilayah-tbody" class="divide-y divide-slate-200 text-xs">
-                            <!-- Filled by JS -->
-                        </tbody>
-                        <tfoot id="wilayah-tfoot" class="bg-slate-100 font-bold text-xs text-slate-900 border-t-2 border-slate-300">
-                            <!-- Filled by JS -->
-                        </tfoot>
+                        <tbody id="wilayah-tbody" class="divide-y divide-slate-200 text-xs"></tbody>
+                        <tfoot id="wilayah-tfoot" class="bg-slate-100 font-bold text-xs text-slate-900 border-t-2 border-slate-300"></tfoot>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- ==================== TAB 3: PENGUNGSIAN & LOGISTIK ==================== -->
         <section id="tab-pengungsian" class="tab-section hidden space-y-6">
-            <!-- Sub-tab switcher -->
             <div class="flex gap-2 bg-white p-1.5 rounded-xl border border-slate-200 w-fit shadow-sm">
                 <button onclick="switchSubTab('posko')" id="subtab-posko" class="px-4 py-2 rounded-lg text-xs font-semibold transition bg-navy-900 text-white">Titik Pengungsian (Posko)</button>
                 <button onclick="switchSubTab('logistik')" id="subtab-logistik" class="px-4 py-2 rounded-lg text-xs font-semibold transition text-slate-600 hover:bg-slate-100">Logistik & Bantuan</button>
             </div>
 
-            <!-- Posko Section -->
             <div id="section-posko" class="card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div>
@@ -439,7 +408,6 @@
                 </div>
             </div>
 
-            <!-- Logistik Section -->
             <div id="section-logistik" class="hidden card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div>
@@ -470,9 +438,7 @@
             </div>
         </section>
 
-        <!-- ==================== TAB 4: KERUSAKAN & KEBUTUHAN ==================== -->
         <section id="tab-kerusakan" class="tab-section hidden space-y-6">
-            <!-- Bagian A: Kerusakan -->
             <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div>
@@ -502,7 +468,6 @@
                 </div>
             </div>
 
-            <!-- Bagian B: Kebutuhan Mendesak -->
             <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div>
@@ -532,10 +497,8 @@
             </div>
         </section>
 
-        <!-- ==================== TAB 5: LAPORAN & CETAK ==================== -->
         <section id="tab-laporan" class="tab-section hidden space-y-6">
             <div class="card bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 max-w-4xl mx-auto">
-                <!-- Kop Surat Resmi -->
                 <div class="text-center border-b-4 border-double border-slate-800 pb-4 mb-6">
                     <p class="text-xs uppercase tracking-widest font-semibold text-slate-600">Pemerintah Kota/Kabupaten <span id="print-kota"></span></p>
                     <p class="text-sm uppercase tracking-wider font-bold text-slate-800">Kecamatan <span id="print-kecamatan"></span></p>
@@ -550,9 +513,7 @@
                     <div><span class="text-slate-500 block">Penanggung Jawab:</span><strong id="print-lurah" class="text-slate-900"></strong></div>
                 </div>
 
-                <div id="print-summary-content" class="space-y-6 text-xs">
-                    <!-- Generated dynamically -->
-                </div>
+                <div id="print-summary-content" class="space-y-6 text-xs"></div>
 
                 <div class="mt-10 pt-4 flex justify-end">
                     <div class="text-center w-64 text-xs">
@@ -564,8 +525,8 @@
                 </div>
 
                 <div class="no-print mt-8 pt-6 border-t border-slate-200 flex flex-wrap justify-center gap-3">
-                    <button onclick="saveExplicitly()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
-                        <i data-lucide="save" class="w-4 h-4"></i> Simpan Data
+                    <button onclick="manualSave()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
+                        <i data-lucide="save" class="w-4 h-4"></i> Simpan ke Database
                     </button>
                     <button onclick="window.print()" class="flex items-center gap-2 bg-navy-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
                         <i data-lucide="printer" class="w-4 h-4"></i> Cetak Dokumen Resmi
@@ -579,8 +540,6 @@
 
     </main>
 
-    <!-- ==================== MODALS ==================== -->
-    <!-- Generic Modal Backdrop -->
     <div id="modal-backdrop" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-y-auto">
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
@@ -589,13 +548,10 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form id="modal-form" class="p-5 space-y-4">
-                <!-- Dynamic Form Fields -->
-            </form>
+            <form id="modal-form" class="p-5 space-y-4"></form>
         </div>
     </div>
 
-    <!-- Custom Confirm Modal (No browser confirm()) -->
     <div id="confirm-backdrop" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-5">
             <div class="flex items-start gap-3">
@@ -614,113 +570,12 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Real-time Firestore Database) -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // Global bridge for classic script functions
-        window._dbBridge = {
-            ready: false,
-            saveDoc: async () => false
-        };
-
-        async function initFirebase() {
-            try {
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'siagabanjir-kelurahan';
-                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-                if (!firebaseConfig) {
-                    window.updateNetworkBadge();
-                    return;
-                }
-
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                const db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                const user = auth.currentUser;
-                if (!user) {
-                    window.updateNetworkBadge();
-                    return;
-                }
-
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'sitrep_banjir', 'kelurahan_aktif');
-
-                window._dbBridge.saveDoc = async (payload) => {
-                    if (!navigator.onLine || !auth.currentUser) {
-                        window.setPendingSync(true);
-                        window.updateNetworkBadge();
-                        return false;
-                    }
-                    window.updateNetworkBadge('syncing', 'Menyinkronkan...');
-                    try {
-                        await setDoc(docRef, {
-                            payload: JSON.stringify(payload),
-                            updatedAt: new Date().toISOString(),
-                            updatedBy: auth.currentUser.uid
-                        });
-                        window.setPendingSync(false);
-                        window.updateNetworkBadge('connected', 'Terhubung (Real-time)');
-                        return true;
-                    } catch (err) {
-                        console.error('Firestore save error:', err);
-                        window.setPendingSync(true);
-                        window.updateNetworkBadge('offline', 'Mode Offline (Lokal)');
-                        return false;
-                    }
-                };
-                window._dbBridge.ready = true;
-
-                onSnapshot(docRef, (snap) => {
-                    if (snap.exists()) {
-                        try {
-                            const remote = JSON.parse(snap.data().payload);
-                            if (remote && remote.meta && remote.wilayah && !window.hasPendingSync()) {
-                                window.applyRemoteData(remote);
-                            }
-                        } catch (e) {
-                            console.error('Parse error:', e);
-                        }
-                        if (navigator.onLine && !window.hasPendingSync()) {
-                            window.updateNetworkBadge('connected', 'Terhubung (Real-time)');
-                        }
-                    } else if (navigator.onLine && window.getCurrentData) {
-                        window._dbBridge.saveDoc(window.getCurrentData());
-                    }
-                }, (error) => {
-                    console.error('Firestore snapshot error:', error);
-                    window.updateNetworkBadge('offline', 'Mode Offline (Lokal)');
-                });
-
-                // Sync any queued offline changes immediately once ready
-                if (navigator.onLine && window.hasPendingSync() && window.getCurrentData) {
-                    window._dbBridge.saveDoc(window.getCurrentData());
-                } else {
-                    window.updateNetworkBadge();
-                }
-
-            } catch (err) {
-                console.error('Firebase init error:', err);
-                window.updateNetworkBadge();
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', initFirebase);
-    </script>
-
     <script>
-        // ==================== STORAGE KEYS ====================
-        const LOCAL_DATA_KEY = 'siagabanjir_kelurahan_data_v1';
-        const PENDING_SYNC_KEY = 'siagabanjir_kelurahan_pending_sync_v1';
+        const LOCAL_STORAGE_KEY = 'siagabanjir_local_backup_v1';
+        const DB_NAME = 'SiagaBanjirDB';
+        const DB_STORE = 'sitrep_records';
+        const DB_KEY = 'kelurahan_aktif';
 
-        // ==================== DEFAULT DATA (Sesuai Template Excel) ====================
         const DEFAULT_DATA = {
             meta: {
                 kelurahan: "Sukamaju",
@@ -774,202 +629,159 @@
             ]
         };
 
-        // ==================== STATE & NETWORK SYNC ====================
         let appData = {};
+        let idbInstance = null;
         let barChartInstance = null;
         let doughnutChartInstance = null;
-        let modalSubmitHandler = null;
         let metaSaveTimer = null;
+        let activeModalSubmit = null;
 
-        window.hasPendingSync = () => localStorage.getItem(PENDING_SYNC_KEY) === 'true';
-        window.setPendingSync = (flag) => {
-            if (flag) localStorage.setItem(PENDING_SYNC_KEY, 'true');
-            else localStorage.removeItem(PENDING_SYNC_KEY);
-        };
-
-        function saveToLocalStorage() {
-            try {
-                localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(appData));
-            } catch (e) {
-                console.error('localStorage save error:', e);
-            }
+        function isValidData(data) {
+            return Boolean(data && data.meta && Array.isArray(data.wilayah));
         }
 
-        function loadFromLocalStorage() {
-            try {
-                const raw = localStorage.getItem(LOCAL_DATA_KEY);
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (parsed && parsed.meta && Array.isArray(parsed.wilayah)) return parsed;
-            } catch (e) {
-                console.error('localStorage load error:', e);
-            }
-            return null;
-        }
-
-        window.updateNetworkBadge = (forcedState = null, forcedText = null) => {
+        function setNetworkBadge() {
+            const online = navigator.onLine;
             const badge = document.getElementById('db-status-badge');
             const dot = document.getElementById('db-status-dot');
-            const txt = document.getElementById('db-status-text');
+            const text = document.getElementById('db-status-text');
             const note = document.getElementById('sidebar-db-note');
-            if (!badge || !dot || !txt) return;
 
-            let state = forcedState;
-            let text = forcedText;
-
-            if (!state) {
-                if (!navigator.onLine) {
-                    state = 'offline';
-                    text = window.hasPendingSync() ? 'Mode Offline (Lokal) • Antre Sync' : 'Mode Offline (Lokal)';
-                } else if (window.hasPendingSync()) {
-                    state = 'syncing';
-                    text = 'Menyinkronkan Antrean...';
-                } else if (window._dbBridge && window._dbBridge.ready) {
-                    state = 'connected';
-                    text = 'Terhubung (Real-time)';
-                } else {
-                    state = 'syncing';
-                    text = 'Online • Menyiapkan Cloud';
-                }
-            }
-
-            txt.textContent = text;
-            if (state === 'connected') {
+            if (online) {
                 badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shadow-sm';
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                if (note) note.textContent = 'Terhubung Cloud Real-time';
-            } else if (state === 'syncing') {
-                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold shadow-sm';
-                dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-pulse';
-                if (note) note.textContent = 'Menyinkronkan Data...';
+                text.textContent = 'Database Lokal (Online)';
+                if (note) note.textContent = 'Database Lokal IndexedDB • Jaringan Aktif';
             } else {
-                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 text-xs font-semibold shadow-sm';
-                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                if (note) note.textContent = 'Mode Offline (Lokal)';
+                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold shadow-sm';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+                text.textContent = 'Database Lokal (Offline)';
+                if (note) note.textContent = 'Database Lokal IndexedDB • Mode Offline';
             }
-        };
+        }
 
-        async function syncPendingToCloud(showSuccessToast = false) {
-            if (!navigator.onLine) {
-                window.setPendingSync(true);
-                window.updateNetworkBadge('offline', 'Mode Offline (Lokal)');
+        function openIndexedDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) {
+                    reject(new Error('IndexedDB tidak didukung'));
+                    return;
+                }
+                if (idbInstance) {
+                    resolve(idbInstance);
+                    return;
+                }
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(DB_STORE)) {
+                        db.createObjectStore(DB_STORE, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => {
+                    idbInstance = req.result;
+                    resolve(idbInstance);
+                };
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function readFromIndexedDB() {
+            const db = await openIndexedDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(DB_STORE, 'readonly');
+                const store = tx.objectStore(DB_STORE);
+                const req = store.get(DB_KEY);
+                req.onsuccess = () => resolve(req.result ? req.result.payload : null);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function writeToIndexedDB(payload) {
+            const db = await openIndexedDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(DB_STORE, 'readwrite');
+                const store = tx.objectStore(DB_STORE);
+                const req = store.put({
+                    id: DB_KEY,
+                    payload: JSON.parse(JSON.stringify(payload)),
+                    updatedAt: new Date().toISOString()
+                });
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function writeLocalStorageBackup(payload) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.warn('localStorage backup gagal:', err);
+            }
+        }
+
+        function readLocalStorageBackup() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return isValidData(parsed) ? parsed : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        async function loadInitialData() {
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            try {
+                const idbData = await readFromIndexedDB();
+                if (isValidData(idbData)) {
+                    appData = idbData;
+                    writeLocalStorageBackup(appData);
+                    return;
+                }
+            } catch (err) {
+                console.warn('Gagal membaca IndexedDB:', err);
+            }
+
+            const lsData = readLocalStorageBackup();
+            if (lsData) {
+                appData = lsData;
+            }
+            await persistLocalDatabase(appData);
+        }
+
+        async function persistLocalDatabase(payload) {
+            writeLocalStorageBackup(payload);
+            try {
+                await writeToIndexedDB(payload);
+                return true;
+            } catch (err) {
+                console.warn('Gagal menulis ke IndexedDB, menggunakan localStorage:', err);
                 return false;
             }
-            if (window._dbBridge && window._dbBridge.ready) {
-                const ok = await window._dbBridge.saveDoc(appData);
-                if (ok && showSuccessToast) {
-                    showToast("Koneksi pulih: data lokal tersinkronisasi ke Cloud");
-                }
-                return ok;
-            }
-            window.updateNetworkBadge();
-            return false;
         }
-
-        window.addEventListener('online', () => {
-            window.updateNetworkBadge('syncing', 'Koneksi Pulih • Sync...');
-            syncPendingToCloud(true);
-        });
-
-        window.addEventListener('offline', () => {
-            window.setPendingSync(true);
-            window.updateNetworkBadge('offline', 'Mode Offline (Lokal)');
-            showToast("Koneksi terputus: beralih ke Mode Offline (Lokal)");
-        });
-
-        function loadData() {
-            const local = loadFromLocalStorage();
-            appData = local ? local : JSON.parse(JSON.stringify(DEFAULT_DATA));
-            saveToLocalStorage();
-        }
-
-        window.getCurrentData = () => appData;
-
-        window.applyRemoteData = (remoteData) => {
-            appData = remoteData;
-            saveToLocalStorage();
-            refreshAll();
-        };
 
         function saveData(msg = null, debounce = false) {
-            saveToLocalStorage();
             refreshAll();
-
-            if (!navigator.onLine) {
-                window.setPendingSync(true);
-                window.updateNetworkBadge('offline', 'Mode Offline (Lokal)');
-                if (msg) showToast(`${msg} (Offline - antre sinkronisasi)`);
-                return;
-            }
-
-            window.setPendingSync(true);
-            if (window._dbBridge && window._dbBridge.ready) {
-                const runSave = () => window._dbBridge.saveDoc(appData);
-                if (debounce) {
-                    clearTimeout(metaSaveTimer);
-                    metaSaveTimer = setTimeout(runSave, 500);
-                } else {
-                    runSave();
+            const runSave = async () => {
+                const ok = await persistLocalDatabase(appData);
+                if (msg) {
+                    showToast(ok ? msg : `${msg} (cadangan lokal)`);
                 }
-            } else {
-                window.updateNetworkBadge();
-            }
-
-            if (msg) showToast(msg);
-        }
-
-        async function saveExplicitly() {
-            saveToLocalStorage();
-            if (!navigator.onLine) {
-                window.setPendingSync(true);
-                window.updateNetworkBadge('offline', 'Mode Offline (Lokal)');
-                showToast("Data disimpan secara lokal (Mode Offline)");
-                return;
-            }
-            window.setPendingSync(true);
-            if (window._dbBridge && window._dbBridge.ready) {
-                const ok = await window._dbBridge.saveDoc(appData);
-                if (ok) {
-                    showToast("Data berhasil disimpan ke lokal & Cloud");
-                } else {
-                    showToast("Data disimpan ke lokal; sinkronisasi Cloud tertunda");
-                }
-            } else {
-                window.updateNetworkBadge();
-                showToast("Data disimpan ke lokal (menunggu Cloud)");
-            }
-        }
-
-        // ==================== MODAL HELPERS ====================
-        function openModal(title, fieldsHtml, onSubmit) {
-            document.getElementById('modal-title').textContent = title;
-            const form = document.getElementById('modal-form');
-            form.innerHTML = `
-                ${fieldsHtml}
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 transition shadow-sm">Simpan</button>
-                </div>
-            `;
-            modalSubmitHandler = (e) => {
-                e.preventDefault();
-                const fd = new FormData(form);
-                onSubmit(fd);
-                closeModal();
             };
-            form.onsubmit = modalSubmitHandler;
-            const backdrop = document.getElementById('modal-backdrop');
-            backdrop.classList.remove('hidden');
-            backdrop.classList.add('flex');
-            lucide.createIcons();
+
+            if (debounce) {
+                clearTimeout(metaSaveTimer);
+                metaSaveTimer = setTimeout(runSave, 350);
+            } else {
+                runSave();
+            }
         }
 
-        function closeModal() {
-            const backdrop = document.getElementById('modal-backdrop');
-            backdrop.classList.add('hidden');
-            backdrop.classList.remove('flex');
-            document.getElementById('modal-form').onsubmit = null;
-            modalSubmitHandler = null;
+        async function manualSave() {
+            const ok = await persistLocalDatabase(appData);
+            refreshAll();
+            showToast(ok ? 'Data tersimpan ke database lokal (IndexedDB)' : 'Data tersimpan ke penyimpanan lokal');
         }
 
         function showConfirm(title, message, onConfirm) {
@@ -990,10 +802,40 @@
             document.getElementById('confirm-backdrop').classList.remove('flex');
         }
 
+        function openModal(title, fieldsHtml, onSubmit) {
+            document.getElementById('modal-title').textContent = title;
+            const form = document.getElementById('modal-form');
+            form.innerHTML = `
+                ${fieldsHtml}
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700">Simpan</button>
+                </div>
+            `;
+            activeModalSubmit = onSubmit;
+            form.onsubmit = (e) => {
+                e.preventDefault();
+                const fd = new FormData(form);
+                if (typeof activeModalSubmit === 'function') {
+                    activeModalSubmit(fd);
+                }
+                closeModal();
+            };
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.getElementById('modal-backdrop').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+            document.getElementById('modal-backdrop').classList.remove('flex');
+            activeModalSubmit = null;
+        }
+
         function resetToDefault() {
             showConfirm(
                 "Reset Data Contoh",
-                "Yakin ingin mereset seluruh data kembali ke data contoh awal?",
+                "Yakin ingin mereset seluruh data di database lokal kembali ke data contoh awal?",
                 () => {
                     appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
                     saveData("Data berhasil direset ke template awal");
@@ -1023,9 +865,9 @@
             reader.onload = (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (parsed.meta && Array.isArray(parsed.wilayah)) {
+                    if (isValidData(parsed)) {
                         appData = parsed;
-                        saveData("Data backup JSON berhasil dipulihkan");
+                        saveData("Data backup JSON berhasil dipulihkan ke database lokal");
                     } else {
                         showToast("Format file JSON tidak valid");
                     }
@@ -1037,13 +879,11 @@
             event.target.value = '';
         }
 
-        // ==================== UTILITIES ====================
         function showToast(msg) {
             const t = document.getElementById('toast');
             document.getElementById('toast-msg').textContent = msg;
             t.classList.remove('translate-y-20', 'opacity-0');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2800);
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2800);
         }
 
         function formatRupiah(num) {
@@ -1064,14 +904,12 @@
         function getLogistikStatus(kebutuhan, tersedia) {
             const diff = kebutuhan - tersedia;
             if (diff <= 0) return { label: 'Cukup', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
-            if (tersedia / kebutuhan < 0.5) return { label: 'Kritis', cls: 'bg-red-100 text-red-800 border-red-200' };
+            if (kebutuhan > 0 && tersedia / kebutuhan < 0.5) return { label: 'Kritis', cls: 'bg-red-100 text-red-800 border-red-200' };
             return { label: 'Kurang', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
         }
 
-        // ==================== NAVIGATION ====================
         function toggleSidebar() {
-            const s = document.getElementById('sidebar');
-            s.classList.toggle('-translate-x-full');
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
         }
 
         function switchTab(tabName) {
@@ -1108,17 +946,20 @@
             document.getElementById('subtab-logistik').className = sub === 'logistik' ? 'px-4 py-2 rounded-lg text-xs font-semibold transition bg-navy-900 text-white' : 'px-4 py-2 rounded-lg text-xs font-semibold transition text-slate-600 hover:bg-slate-100';
         }
 
-        // ==================== META HEADER ====================
         function renderMeta() {
             const m = appData.meta;
-            document.getElementById('meta-kelurahan').value = m.kelurahan;
-            document.getElementById('meta-kecamatan').value = m.kecamatan;
-            document.getElementById('meta-kota').value = m.kota;
-            document.getElementById('meta-tanggal').value = m.tanggal;
-            document.getElementById('meta-waktu').value = m.waktu;
-            document.getElementById('meta-status').value = m.status;
-            document.getElementById('meta-lurah').value = m.lurah;
-            document.getElementById('meta-kontak').value = m.kontak;
+            const setIfNotFocused = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && document.activeElement !== el) el.value = val;
+            };
+            setIfNotFocused('meta-kelurahan', m.kelurahan);
+            setIfNotFocused('meta-kecamatan', m.kecamatan);
+            setIfNotFocused('meta-kota', m.kota);
+            setIfNotFocused('meta-tanggal', m.tanggal);
+            setIfNotFocused('meta-waktu', m.waktu);
+            setIfNotFocused('meta-status', m.status);
+            setIfNotFocused('meta-lurah', m.lurah);
+            setIfNotFocused('meta-kontak', m.kontak);
 
             document.getElementById('sidebar-kelurahan').textContent = `Kel. ${m.kelurahan}`;
             document.getElementById('sidebar-status-text').textContent = m.status;
@@ -1135,7 +976,6 @@
             saveData(null, true);
         }
 
-        // ==================== KPI & CHARTS ====================
         function updateKPIs() {
             const w = appData.wilayah;
             const rwTerdampak = w.filter(x => x.status !== 'Aman' || x.kk > 0).length;
@@ -1208,7 +1048,6 @@
             });
         }
 
-        // ==================== RENDER TABLES ====================
         function renderWilayahTable() {
             const search = (document.getElementById('filter-rw-search').value || '').toLowerCase();
             const stFilter = document.getElementById('filter-rw-status').value;
@@ -1420,29 +1259,26 @@
             `;
         }
 
-        // ==================== CRUD MODALS ====================
         function deleteItem(collection, id) {
-            showConfirm("Hapus Data", "Yakin ingin menghapus data ini?", () => {
+            showConfirm("Hapus Data", "Yakin ingin menghapus data ini dari database lokal?", () => {
                 appData[collection] = appData[collection].filter(x => x.id !== id);
-                saveData("Data berhasil dihapus");
+                saveData("Data berhasil dihapus dari database lokal");
             });
         }
 
         function openWilayahModal(id = null) {
-            const w = id ? appData.wilayah.find(i => i.id === id) : {
-                rw: `RW ${String(appData.wilayah.length + 1).padStart(2, '0')}`,
-                rt: 0, tinggi: 0, status: 'Aman', kk: 0, jiwa: 0, mengungsi: 0,
-                lansia: 0, balita: 0, bumil: 0, disabilitas: 0, sakit: 0, ket: ''
-            };
+            const w = id
+                ? appData.wilayah.find(i => i.id === id)
+                : { rw: `RW ${String(appData.wilayah.length + 1).padStart(2, '0')}`, rt: 0, tinggi: 0, status: 'Aman', kk: 0, jiwa: 0, mengungsi: 0, lansia: 0, balita: 0, bumil: 0, disabilitas: 0, sakit: 0, ket: '' };
             const statuses = ['Awas / Evakuasi', 'Siaga', 'Waspada', 'Surut', 'Aman'];
             openModal(id ? `Edit Data ${w.rw}` : 'Tambah Data RW', `
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                    <div><label class="font-semibold text-slate-600">Nama RW</label><input name="rw" value="${w.rw}" required class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
+                    <div><label class="font-semibold text-slate-600">RW</label><input name="rw" value="${w.rw}" required class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
                     <div><label class="font-semibold text-slate-600">RT Terdampak</label><input type="number" name="rt" value="${w.rt}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
                     <div><label class="font-semibold text-slate-600">Tinggi Air (cm)</label><input type="number" name="tinggi" value="${w.tinggi}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
-                    <div class="col-span-2 sm:col-span-3"><label class="font-semibold text-slate-600">Status Genangan</label>
+                    <div class="col-span-2 sm:col-span-3"><label class="font-semibold text-slate-600">Status</label>
                         <select name="status" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white">
-                            ${statuses.map(s => `<option value="${s}" ${w.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            ${statuses.map(s => `<option ${w.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                         </select>
                     </div>
                     <div><label class="font-semibold text-slate-600">KK Terdampak</label><input type="number" name="kk" value="${w.kk}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
@@ -1452,7 +1288,7 @@
                     <div><label class="font-semibold text-slate-600">Balita</label><input type="number" name="balita" value="${w.balita}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
                     <div><label class="font-semibold text-slate-600">Ibu Hamil</label><input type="number" name="bumil" value="${w.bumil}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
                     <div><label class="font-semibold text-slate-600">Disabilitas</label><input type="number" name="disabilitas" value="${w.disabilitas}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
-                    <div><label class="font-semibold text-slate-600">Luka / Sakit</label><input type="number" name="sakit" value="${w.sakit}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
+                    <div><label class="font-semibold text-slate-600">Sakit / Luka</label><input type="number" name="sakit" value="${w.sakit}" min="0" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
                     <div class="col-span-2 sm:col-span-3"><label class="font-semibold text-slate-600">Keterangan / Penyebab</label><input name="ket" value="${w.ket || ''}" class="w-full mt-1 px-3 py-2 border rounded-lg"></div>
                 </div>
             `, (fd) => {
@@ -1474,7 +1310,7 @@
                 };
                 if (id) appData.wilayah = appData.wilayah.map(i => i.id === id ? item : i);
                 else appData.wilayah.push(item);
-                saveData("Data wilayah RW berhasil disimpan");
+                saveData("Data wilayah berhasil disimpan ke database lokal");
             });
         }
 
@@ -1494,7 +1330,7 @@
                 const item = { id: id || Date.now(), nama: fd.get('nama'), rw: fd.get('rw'), kapasitas: +fd.get('kapasitas'), terisi: +fd.get('terisi'), pic: fd.get('pic'), kontak: fd.get('kontak'), fasilitas: fd.get('fasilitas') };
                 if (id) appData.posko = appData.posko.map(i => i.id === id ? item : i);
                 else appData.posko.push(item);
-                saveData("Data posko berhasil disimpan");
+                saveData("Data posko berhasil disimpan ke database lokal");
             });
         }
 
@@ -1512,7 +1348,7 @@
                 const item = { id: id || Date.now(), jenis: fd.get('jenis'), satuan: fd.get('satuan'), kebutuhan: +fd.get('kebutuhan'), tersedia: +fd.get('tersedia'), sumber: fd.get('sumber') };
                 if (id) appData.logistik = appData.logistik.map(i => i.id === id ? item : i);
                 else appData.logistik.push(item);
-                saveData("Data logistik berhasil disimpan");
+                saveData("Data logistik berhasil disimpan ke database lokal");
             });
         }
 
@@ -1535,7 +1371,7 @@
                 const item = { id: id || Date.now(), kategori: fd.get('kategori'), jumlah: +fd.get('jumlah'), tingkat: fd.get('tingkat'), lokasi: fd.get('lokasi'), estimasi: +fd.get('estimasi'), ket: fd.get('ket') };
                 if (id) appData.kerusakan = appData.kerusakan.map(i => i.id === id ? item : i);
                 else appData.kerusakan.push(item);
-                saveData("Data kerusakan berhasil disimpan");
+                saveData("Data kerusakan berhasil disimpan ke database lokal");
             });
         }
 
@@ -1558,11 +1394,10 @@
                 const item = { id: id || Date.now(), nama: fd.get('nama'), volume: fd.get('volume'), instansi: fd.get('instansi'), target: fd.get('target'), pic: fd.get('pic'), prioritas: fd.get('prioritas') };
                 if (id) appData.kebutuhan = appData.kebutuhan.map(i => i.id === id ? item : i);
                 else appData.kebutuhan.push(item);
-                saveData("Data kebutuhan berhasil disimpan");
+                saveData("Data kebutuhan berhasil disimpan ke database lokal");
             });
         }
 
-        // ==================== EXPORT TO EXCEL (.XLSX) ====================
         function exportToExcel() {
             const wb = XLSX.utils.book_new();
             const m = appData.meta;
@@ -1619,8 +1454,8 @@
             showToast("File Excel (.xlsx) berhasil diunduh");
         }
 
-        // ==================== INIT ====================
         function refreshAll() {
+            setNetworkBadge();
             renderMeta();
             updateKPIs();
             updateCharts();
@@ -1630,12 +1465,23 @@
             renderKerusakanTable();
             renderKebutuhanTable();
             renderPrintReport();
-            window.updateNetworkBadge();
             lucide.createIcons();
         }
 
-        window.onload = function() {
-            loadData();
+        window.addEventListener('online', () => {
+            setNetworkBadge();
+            persistLocalDatabase(appData);
+            showToast("Jaringan aktif • Database lokal tetap tersimpan di perangkat");
+        });
+
+        window.addEventListener('offline', () => {
+            setNetworkBadge();
+            persistLocalDatabase(appData);
+            showToast("Mode offline • Data aman di database lokal");
+        });
+
+        window.onload = async function() {
+            await loadInitialData();
             refreshAll();
         };
     </script>
