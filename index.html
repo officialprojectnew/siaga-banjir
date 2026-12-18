@@ -145,6 +145,10 @@
                 Reset Data Contoh
             </button>
             <p id="sidebar-db-note" class="text-[10px] text-center text-teal-400 pt-1">Cache Offline & Sinkronisasi Cloud</p>
+            <button onclick="openSyncModal()" class="w-full flex items-center justify-center gap-2 bg-navy-800 hover:bg-slate-700 text-teal-300 py-2 px-3 rounded-xl text-xs font-semibold transition border border-teal-700/50">
+                <i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i>
+                Pengaturan Sync HP/Cloud
+            </button>
         </div>
     </aside>
 
@@ -169,6 +173,11 @@
                     <i id="db-status-icon" data-lucide="wifi-off" class="w-3.5 h-3.5"></i>
                     <span id="db-status-text">Mode Offline</span>
                 </div>
+                <!-- Sync Settings Button -->
+                <button onclick="openSyncModal()" class="flex items-center gap-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 px-3 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="cloud-cog" class="w-4 h-4"></i>
+                    Sync Cloud
+                </button>
                 <!-- Save Button -->
                 <button onclick="manualSave()" class="flex items-center gap-2 bg-navy-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="save" class="w-4 h-4"></i>
@@ -187,6 +196,20 @@
 
         <!-- ==================== TAB 1: DASHBOARD & RINGKASAN ==================== -->
         <section id="tab-dashboard" class="tab-section space-y-6">
+
+            <!-- Cloud Not Configured Banner -->
+            <div id="cloud-warning-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm">
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold">Sinkronisasi lintas HP/PC belum aktif</p>
+                        <p class="text-amber-800 mt-0.5">Saat ini perubahan hanya tersimpan di browser perangkat ini (<strong>Mode Lokal Saja</strong>). Hubungkan Firebase Firestore atau Google Apps Script Web App agar data otomatis masuk ke HP.</p>
+                    </div>
+                </div>
+                <button onclick="openSyncModal()" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg font-semibold transition">
+                    Atur Cloud
+                </button>
+            </div>
 
             <!-- Report Header Card -->
             <div class="card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -603,32 +626,143 @@
         </div>
     </div>
 
+    <!-- Cloud & Cross-Device Sync Settings Modal -->
+    <div id="sync-backdrop" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[65] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cloud-cog" class="w-5 h-5 text-teal-600"></i>
+                    <h3 class="text-base font-bold text-slate-900">Pengaturan Cloud & Sinkronisasi HP</h3>
+                </div>
+                <button onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-5 text-xs">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-slate-500">Status Saat Ini:</span>
+                        <strong id="sync-modal-status" class="text-slate-900 ml-1">Lokal Saja</strong>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="pullFromCloud(true)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i> Tarik dari Cloud
+                        </button>
+                        <button type="button" onclick="pushToCloud(true)" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 font-semibold text-white flex items-center gap-1.5">
+                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Kirim ke Cloud
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="font-semibold text-slate-700">Provider Cloud</label>
+                        <select id="sync-provider" onchange="toggleSyncProviderFields()" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white">
+                            <option value="none">Nonaktif (Lokal / Offline Saja)</option>
+                            <option value="firestore">Firebase Firestore (Real-time Lintas HP/PC)</option>
+                            <option value="apps_script">Google Apps Script / Web App URL</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-700">Kode Ruang / Kelurahan (Room ID)</label>
+                        <input type="text" id="sync-room-id" placeholder="contoh: kelurahan-sukamaju" class="w-full mt-1 px-3 py-2 border rounded-lg">
+                    </div>
+                </div>
+
+                <!-- Firestore Fields -->
+                <div id="sync-firestore-fields" class="space-y-3 p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <p class="font-bold text-slate-800">Konfigurasi Firebase Firestore</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div><label class="font-semibold text-slate-600">apiKey</label><input type="text" id="fb-api-key" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white"></div>
+                        <div><label class="font-semibold text-slate-600">authDomain</label><input type="text" id="fb-auth-domain" placeholder="projek.firebaseapp.com" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white"></div>
+                        <div><label class="font-semibold text-slate-600">projectId</label><input type="text" id="fb-project-id" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white"></div>
+                        <div><label class="font-semibold text-slate-600">appId</label><input type="text" id="fb-app-id" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white"></div>
+                    </div>
+                </div>
+
+                <!-- Apps Script Fields -->
+                <div id="sync-apps-script-fields" class="hidden space-y-2 p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <p class="font-bold text-slate-800">Konfigurasi Google Apps Script / Web App</p>
+                    <label class="font-semibold text-slate-600">Web App URL (GET untuk tarik, POST untuk kirim)</label>
+                    <input type="url" id="apps-script-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full mt-1 px-3 py-2 border rounded-lg bg-white">
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="clearSyncConfig()" class="px-3.5 py-2 rounded-lg font-semibold text-red-600 bg-red-50 hover:bg-red-100">Hapus Konfigurasi</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeSyncModal()" class="px-4 py-2 rounded-lg font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Batal</button>
+                        <button type="button" onclick="saveSyncConfigAndConnect()" class="px-4 py-2 rounded-lg font-semibold text-white bg-navy-900 hover:bg-slate-800">Simpan & Hubungkan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Firebase SDK (Cloud Sync when Online) -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let activeUnsubscribe = null;
 
         window._dbBridge = {
             ready: false,
             firestoreConnected: false,
-            saveDoc: async () => false
+            provider: 'none',
+            connect: async () => false,
+            saveDoc: async () => false,
+            fetchDoc: async () => null
         };
 
-        async function initFirebase() {
-            try {
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'siagabanjir-kelurahan';
-                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-                if (!firebaseConfig || !navigator.onLine) {
-                    if (window.updateConnectionBadge) window.updateConnectionBadge();
-                    return;
-                }
+        function resolveFirestoreConfig(syncCfg) {
+            if (syncCfg && syncCfg.provider === 'firestore' && syncCfg.firestore && syncCfg.firestore.projectId && syncCfg.firestore.apiKey) {
+                return {
+                    config: syncCfg.firestore,
+                    roomId: (syncCfg.roomId || 'kelurahan-sukamaju').trim() || 'kelurahan-sukamaju',
+                    appId: typeof __app_id !== 'undefined' ? __app_id : 'siagabanjir-kelurahan',
+                    useCustomToken: false
+                };
+            }
+            if (typeof __firebase_config !== 'undefined') {
+                try {
+                    const envCfg = JSON.parse(__firebase_config);
+                    if (envCfg && envCfg.projectId) {
+                        return {
+                            config: envCfg,
+                            roomId: (syncCfg && syncCfg.roomId ? syncCfg.roomId : 'kelurahan_aktif').trim() || 'kelurahan_aktif',
+                            appId: typeof __app_id !== 'undefined' ? __app_id : 'siagabanjir-kelurahan',
+                            useCustomToken: true
+                        };
+                    }
+                } catch (_) {}
+            }
+            return null;
+        }
 
-                const app = initializeApp(firebaseConfig);
+        async function initFirestore(syncCfg) {
+            if (activeUnsubscribe) {
+                activeUnsubscribe();
+                activeUnsubscribe = null;
+            }
+            window._dbBridge.ready = false;
+            window._dbBridge.firestoreConnected = false;
+
+            const resolved = resolveFirestoreConfig(syncCfg);
+            if (!resolved || !navigator.onLine) {
+                if (window.updateConnectionBadge) window.updateConnectionBadge();
+                return false;
+            }
+
+            try {
+                for (const existing of getApps()) {
+                    await deleteApp(existing);
+                }
+                const app = initializeApp(resolved.config);
                 const auth = getAuth(app);
                 const db = getFirestore(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                if (resolved.useCustomToken && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
@@ -636,18 +770,19 @@
 
                 if (!auth.currentUser) {
                     if (window.updateConnectionBadge) window.updateConnectionBadge();
-                    return;
+                    return false;
                 }
 
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'sitrep_banjir', 'kelurahan_aktif');
+                const docRef = doc(db, 'artifacts', resolved.appId, 'public', 'data', 'sitrep_banjir', resolved.roomId);
 
-                window._dbBridge.saveDoc = async (payload) => {
+                window._dbBridge.saveDoc = async (payload, updatedAt = Date.now()) => {
                     if (!navigator.onLine || !auth.currentUser) return false;
                     if (window.setSyncingBadge) window.setSyncingBadge('Menyinkronkan...');
                     try {
                         await setDoc(docRef, {
                             payload: JSON.stringify(payload),
-                            updatedAt: new Date().toISOString(),
+                            updatedAt: updatedAt,
+                            updatedIso: new Date(updatedAt).toISOString(),
                             updatedBy: auth.currentUser.uid
                         });
                         window._dbBridge.firestoreConnected = true;
@@ -660,21 +795,41 @@
                         return false;
                     }
                 };
+
+                window._dbBridge.fetchDoc = async () => {
+                    if (!navigator.onLine) return null;
+                    try {
+                        const snap = await getDoc(docRef);
+                        if (!snap.exists()) return null;
+                        const raw = snap.data();
+                        return {
+                            data: JSON.parse(raw.payload),
+                            updatedAt: Number(raw.updatedAt || Date.parse(raw.updatedIso || 0) || 0)
+                        };
+                    } catch (err) {
+                        console.error('Firestore fetch error:', err);
+                        return null;
+                    }
+                };
+
+                window._dbBridge.provider = 'firestore';
                 window._dbBridge.ready = true;
 
-                onSnapshot(docRef, (snap) => {
+                activeUnsubscribe = onSnapshot(docRef, (snap) => {
                     window._dbBridge.firestoreConnected = true;
                     if (snap.exists()) {
                         try {
-                            const remote = JSON.parse(snap.data().payload);
+                            const raw = snap.data();
+                            const remote = JSON.parse(raw.payload);
+                            const remoteUpdatedAt = Number(raw.updatedAt || Date.parse(raw.updatedIso || 0) || 0);
                             if (remote && remote.meta && remote.wilayah && window.applyRemoteData) {
-                                window.applyRemoteData(remote);
+                                window.applyRemoteData(remote, remoteUpdatedAt);
                             }
                         } catch (e) {
                             console.error('Parse error:', e);
                         }
                     } else if (window.getCurrentData && navigator.onLine) {
-                        window._dbBridge.saveDoc(window.getCurrentData());
+                        window._dbBridge.saveDoc(window.getCurrentData(), Date.now());
                     }
                     if (window.updateConnectionBadge) window.updateConnectionBadge();
                 }, (error) => {
@@ -683,17 +838,74 @@
                     if (window.updateConnectionBadge) window.updateConnectionBadge();
                 });
 
+                return true;
             } catch (err) {
                 console.error('Firebase init error:', err);
                 window._dbBridge.firestoreConnected = false;
                 if (window.updateConnectionBadge) window.updateConnectionBadge();
+                return false;
             }
         }
 
-        window.addEventListener('DOMContentLoaded', initFirebase);
+        window._dbBridge.connect = async (syncCfg) => {
+            if (syncCfg && syncCfg.provider === 'apps_script') {
+                if (activeUnsubscribe) {
+                    activeUnsubscribe();
+                    activeUnsubscribe = null;
+                }
+                const url = (syncCfg.appsScriptUrl || '').trim();
+                const roomId = (syncCfg.roomId || 'kelurahan-sukamaju').trim();
+                window._dbBridge.provider = 'apps_script';
+                window._dbBridge.firestoreConnected = Boolean(url);
+                window._dbBridge.ready = Boolean(url);
+                window._dbBridge.fetchDoc = async () => {
+                    if (!navigator.onLine || !url) return null;
+                    const sep = url.includes('?') ? '&' : '?';
+                    const res = await fetch(`${url}${sep}roomId=${encodeURIComponent(roomId)}`, { method: 'GET' });
+                    if (!res.ok) return null;
+                    const json = await res.json();
+                    if (!json || !json.payload) return null;
+                    return {
+                        data: typeof json.payload === 'string' ? JSON.parse(json.payload) : json.payload,
+                        updatedAt: Number(json.updatedAt || 0)
+                    };
+                };
+                window._dbBridge.saveDoc = async (payload, updatedAt = Date.now()) => {
+                    if (!navigator.onLine || !url) return false;
+                    if (window.setSyncingBadge) window.setSyncingBadge('Menyinkronkan...');
+                    try {
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ roomId, updatedAt, payload })
+                        });
+                        const ok = res.ok;
+                        window._dbBridge.firestoreConnected = ok;
+                        if (window.updateConnectionBadge) window.updateConnectionBadge();
+                        return ok;
+                    } catch (err) {
+                        console.error('Apps Script save error:', err);
+                        window._dbBridge.firestoreConnected = false;
+                        if (window.updateConnectionBadge) window.updateConnectionBadge();
+                        return false;
+                    }
+                };
+                if (window.updateConnectionBadge) window.updateConnectionBadge();
+                return Boolean(url);
+            }
+            return initFirestore(syncCfg);
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const cfg = window.readSyncConfig ? window.readSyncConfig() : { provider: 'none' };
+            window._dbBridge.connect(cfg);
+        });
         window.addEventListener('online', () => {
+            const cfg = window.readSyncConfig ? window.readSyncConfig() : { provider: 'none' };
             if (!window._dbBridge.ready) {
-                initFirebase();
+                window._dbBridge.connect(cfg).then(() => {
+                    if (window.flushPendingSync) window.flushPendingSync();
+                });
             } else if (window.flushPendingSync) {
                 window.flushPendingSync();
             }
@@ -703,6 +915,7 @@
     <script>
         // ==================== STORAGE KEYS ====================
         const STORAGE_KEY = 'siagabanjir_kelurahan_data_v1';
+        const SYNC_CONFIG_KEY = 'siagabanjir_sync_config_v1';
 
         // ==================== DEFAULT DATA ====================
         const DEFAULT_DATA = {
@@ -820,6 +1033,45 @@
             return record;
         }
 
+        function readSyncConfig() {
+            try {
+                const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        provider: parsed.provider || 'none',
+                        roomId: parsed.roomId || 'kelurahan-sukamaju',
+                        appsScriptUrl: parsed.appsScriptUrl || '',
+                        firestore: parsed.firestore || { apiKey: '', authDomain: '', projectId: '', appId: '' }
+                    };
+                }
+            } catch (_) {}
+            return {
+                provider: 'none',
+                roomId: 'kelurahan-sukamaju',
+                appsScriptUrl: '',
+                firestore: { apiKey: '', authDomain: '', projectId: '', appId: '' }
+            };
+        }
+        window.readSyncConfig = readSyncConfig;
+
+        function isCloudConfigured() {
+            const cfg = readSyncConfig();
+            if (cfg.provider === 'firestore') {
+                return Boolean(cfg.firestore && cfg.firestore.projectId && cfg.firestore.apiKey);
+            }
+            if (cfg.provider === 'apps_script') {
+                return Boolean(cfg.appsScriptUrl && cfg.appsScriptUrl.trim());
+            }
+            return Boolean(window._dbBridge && window._dbBridge.ready && window._dbBridge.provider === 'firestore');
+        }
+
+        function updateCloudWarningBanner() {
+            const banner = document.getElementById('cloud-warning-banner');
+            if (!banner) return;
+            banner.classList.toggle('hidden', isCloudConfigured());
+        }
+
         window.applyRemoteData = (remoteData, remoteUpdatedAt = 0) => {
             const currentRec = readStoredRecord();
             if (currentRec && currentRec.pendingCloudSync) return;
@@ -858,18 +1110,27 @@
             const badge = document.getElementById('db-status-badge');
             const txt = document.getElementById('db-status-text');
             const icon = document.getElementById('db-status-icon');
+            const modalStatus = document.getElementById('sync-modal-status');
             if (!badge || !txt) return;
 
             const isOnline = navigator.onLine;
+            const cloudReady = isCloudConfigured() && window._dbBridge && window._dbBridge.firestoreConnected;
+
             if (isOnline) {
                 badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shadow-sm transition-colors';
-                txt.textContent = 'Mode Online';
+                txt.textContent = cloudReady ? 'Mode Online • Tersinkron Cloud' : 'Mode Online (Lokal Saja)';
                 if (icon) icon.setAttribute('data-lucide', 'wifi');
             } else {
                 badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-semibold shadow-sm transition-colors';
                 txt.textContent = 'Mode Offline';
                 if (icon) icon.setAttribute('data-lucide', 'wifi-off');
             }
+            if (modalStatus) {
+                modalStatus.textContent = !isOnline
+                    ? 'Mode Offline (Antrean tersimpan di perangkat)'
+                    : (cloudReady ? 'Mode Online • Tersinkron Cloud' : 'Tersimpan di HP/PC saja (Belum ada Cloud)');
+            }
+            updateCloudWarningBanner();
             lucide.createIcons();
         };
 
@@ -880,7 +1141,8 @@
             if (!navigator.onLine) return;
 
             if (window._dbBridge && window._dbBridge.ready) {
-                const ok = await window._dbBridge.saveDoc(appData, stored ? stored.updatedAt : Date.now());
+                const ts = stored ? stored.updatedAt : Date.now();
+                const ok = await window._dbBridge.saveDoc(appData, ts);
                 if (ok) {
                     writeStoredRecord(appData, false);
                     if (hasPending) {
@@ -905,7 +1167,125 @@
 
             updateConnectionBadge();
             if (showFeedback) {
-                showToast(customMsg || "Data disimpan ke penyimpanan lokal (Mode Offline)");
+                showToast(customMsg || (isCloudConfigured()
+                    ? "Data disimpan lokal (Mode Offline), akan disinkronkan saat online"
+                    : "Data disimpan di perangkat ini saja (Atur Cloud untuk sync ke HP)"));
+            }
+        }
+
+        function manualSave() {
+            persistData(true);
+        }
+
+        // ==================== SYNC MODAL ACTIONS ====================
+        function openSyncModal() {
+            const cfg = readSyncConfig();
+            document.getElementById('sync-provider').value = cfg.provider;
+            document.getElementById('sync-room-id').value = cfg.roomId;
+            document.getElementById('fb-api-key').value = cfg.firestore.apiKey || '';
+            document.getElementById('fb-auth-domain').value = cfg.firestore.authDomain || '';
+            document.getElementById('fb-project-id').value = cfg.firestore.projectId || '';
+            document.getElementById('fb-app-id').value = cfg.firestore.appId || '';
+            document.getElementById('apps-script-url').value = cfg.appsScriptUrl || '';
+            toggleSyncProviderFields();
+            updateConnectionBadge();
+            document.getElementById('sync-backdrop').classList.remove('hidden');
+            document.getElementById('sync-backdrop').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSyncModal() {
+            document.getElementById('sync-backdrop').classList.add('hidden');
+            document.getElementById('sync-backdrop').classList.remove('flex');
+        }
+
+        function toggleSyncProviderFields() {
+            const provider = document.getElementById('sync-provider').value;
+            document.getElementById('sync-firestore-fields').classList.toggle('hidden', provider !== 'firestore');
+            document.getElementById('sync-apps-script-fields').classList.toggle('hidden', provider !== 'apps_script');
+        }
+
+        async function saveSyncConfigAndConnect() {
+            const cfg = {
+                provider: document.getElementById('sync-provider').value,
+                roomId: (document.getElementById('sync-room-id').value || 'kelurahan-sukamaju').trim(),
+                appsScriptUrl: (document.getElementById('apps-script-url').value || '').trim(),
+                firestore: {
+                    apiKey: (document.getElementById('fb-api-key').value || '').trim(),
+                    authDomain: (document.getElementById('fb-auth-domain').value || '').trim(),
+                    projectId: (document.getElementById('fb-project-id').value || '').trim(),
+                    appId: (document.getElementById('fb-app-id').value || '').trim()
+                }
+            };
+            localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+            updateCloudWarningBanner();
+
+            if (window._dbBridge && window._dbBridge.connect) {
+                const ok = await window._dbBridge.connect(cfg);
+                if (ok && navigator.onLine) {
+                    const remote = window._dbBridge.fetchDoc ? await window._dbBridge.fetchDoc() : null;
+                    const localRec = readStoredRecord();
+                    if (remote && remote.data && (!localRec || remote.updatedAt > localRec.updatedAt)) {
+                        appData = remote.data;
+                        writeStoredRecord(appData, false);
+                        refreshAll();
+                        showToast("Terhubung ke Cloud & data terbaru berhasil dimuat");
+                    } else {
+                        await pushToCloud(false);
+                        showToast("Konfigurasi Cloud disimpan & data lokal dikirim");
+                    }
+                } else {
+                    showToast("Konfigurasi disimpan (Mode Offline)");
+                }
+            }
+            updateConnectionBadge();
+        }
+
+        function clearSyncConfig() {
+            localStorage.removeItem(SYNC_CONFIG_KEY);
+            updateCloudWarningBanner();
+            updateConnectionBadge();
+            showToast("Konfigurasi Cloud dihapus (kembali ke Mode Lokal)");
+        }
+
+        async function pushToCloud(notify = true) {
+            if (!navigator.onLine) {
+                if (notify) showToast("Tidak ada koneksi internet (Mode Offline)");
+                return;
+            }
+            const rec = readStoredRecord() || writeStoredRecord(appData, true);
+            if (window._dbBridge && window._dbBridge.ready && window._dbBridge.saveDoc) {
+                const ok = await window._dbBridge.saveDoc(appData, rec.updatedAt || Date.now());
+                if (ok) {
+                    writeStoredRecord(appData, false);
+                    updateConnectionBadge();
+                    if (notify) showToast("Data berhasil dikirim ke Cloud");
+                } else if (notify) {
+                    showToast("Gagal mengirim ke Cloud, periksa konfigurasi");
+                }
+            } else if (notify) {
+                showToast("Cloud belum terkonfigurasi");
+            }
+        }
+
+        async function pullFromCloud(notify = true) {
+            if (!navigator.onLine) {
+                if (notify) showToast("Tidak ada koneksi internet (Mode Offline)");
+                return;
+            }
+            if (window._dbBridge && window._dbBridge.ready && window._dbBridge.fetchDoc) {
+                const remote = await window._dbBridge.fetchDoc();
+                if (remote && remote.data && remote.data.meta && Array.isArray(remote.data.wilayah)) {
+                    appData = remote.data;
+                    writeStoredRecord(appData, false);
+                    refreshAll();
+                    updateConnectionBadge();
+                    if (notify) showToast("Data terbaru berhasil ditarik dari Cloud");
+                } else if (notify) {
+                    showToast("Belum ada data di Cloud untuk Room ID ini");
+                }
+            } else if (notify) {
+                showToast("Cloud belum terkonfigurasi");
             }
         }
 
