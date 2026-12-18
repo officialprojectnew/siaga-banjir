@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SiagaBanjir Kelurahan - Sistem Pelaporan Situasi (Sitrep) Bencana</title>
+    <title>SiagaBanjir Kelurahan - Sistem Pelaporan Situasi (Sipeci) Bencana</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -390,8 +390,8 @@
                         </svg>
                     </div>
                     <div>
-                        <h1 class="font-bold text-white text-lg tracking-tight leading-none">SiagaBanjir</h1>
-                        <p class="text-xs text-teal-400 font-medium mt-1">Sitrep Kelurahan</p>
+                        <h1 class="font-bold text-white text-lg tracking-tight leading-none">Siaga Banjir</h1>
+                        <p class="text-xs text-teal-400 font-medium mt-1">Sistem Pelaporan Situasi</p>
                     </div>
                 </div>
                 <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white">
@@ -485,10 +485,6 @@
                 <p id="page-subtitle" class="text-xs md:text-sm text-slate-500 mt-0.5">Pemantauan real-time dampak banjir, pengungsian, dan kebutuhan logistik tingkat kelurahan.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <button onclick="openAppsScriptModal()" class="flex items-center gap-2 bg-white hover:bg-slate-50 text-teal-700 border border-teal-200 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
-                    <i data-lucide="database" class="w-4 h-4"></i>
-                    Apps Script
-                </button>
                 <button onclick="switchTab('laporan'); window.print();" class="flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="printer" class="w-4 h-4"></i>
                     Cetak
@@ -512,7 +508,7 @@
                 <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i data-lucide="file-text" class="w-4 h-4 text-teal-600"></i>
-                        <h3 class="text-sm font-bold text-slate-800">Identitas Laporan Situasi (Sitrep)</h3>
+                        <h3 class="text-sm font-bold text-slate-800">Identitas Laporan Situasi</h3>
                     </div>
                 </div>
                 <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -932,7 +928,7 @@
                         </svg>
                     </div>
                     <div class="text-center">
-                        <p class="text-xs uppercase tracking-widest font-semibold text-slate-600">Pemerintah Kota/Kabupaten <span id="print-kota"></span></p>
+                        <p class="text-xs uppercase tracking-widest font-semibold text-slate-600">Pemerintah Kota <span id="print-kota"></span></p>
                         <p class="text-sm uppercase tracking-wider font-bold text-slate-800">Kecamatan <span id="print-kecamatan"></span></p>
                         <h2 class="text-xl md:text-2xl font-extrabold uppercase text-navy-900 mt-1">KELURAHAN <span id="print-kelurahan"></span></h2>
                         <p class="text-xs text-slate-500 mt-1">Laporan Situasi (Sitrep) Penanganan Bencana Banjir • Hotline Posko: <span id="print-kontak"></span></p>
@@ -1915,7 +1911,7 @@ function doPost(e) {
             document.getElementById('meta-lurah').value = m.lurah;
             document.getElementById('meta-kontak').value = m.kontak;
 
-            document.getElementById('sidebar-kelurahan').textContent = `Kel. ${m.kelurahan}`;
+            document.getElementById('sidebar-kelurahan').textContent = `Kelurahan ${m.kelurahan}`;
             document.getElementById('sidebar-status-text').textContent = m.status;
             const dot = document.getElementById('sidebar-status-dot');
             dot.className = 'w-2.5 h-2.5 rounded-full ' + (
