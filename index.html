@@ -702,8 +702,7 @@
 
     <script>
         // ==================== STORAGE KEYS ====================
-        const LOCAL_CACHE_KEY = 'siagabanjir_kelurahan_cache_v1';
-        const PENDING_SYNC_KEY = 'siagabanjir_kelurahan_pending_sync_v1';
+        const STORAGE_KEY = 'siagabanjir_kelurahan_data_v1';
 
         // ==================== DEFAULT DATA ====================
         const DEFAULT_DATA = {
@@ -783,21 +782,130 @@
 
         window.getCurrentData = () => appData;
 
-        window.applyRemoteData = (remoteData) => {
-            const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === '1';
-            if (hasPending) return;
-            appData = remoteData;
+        function readStoredRecord() {
             try {
-                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appData));
-            } catch (e) {}
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.data && parsed.data.meta && Array.isArray(parsed.data.wilayah)) {
+                    return parsed;
+                }
+                // Kompatibilitas jika format lama tersimpan langsung sebagai objek data
+                if (parsed && parsed.meta && Array.isArray(parsed.wilayah)) {
+                    return {
+                        version: 1,
+                        updatedAt: Date.now(),
+                        pendingCloudSync: false,
+                        data: parsed
+                    };
+                }
+            } catch (e) {
+                console.warn('Gagal membaca data localStorage:', e);
+            }
+            return null;
+        }
+
+        function writeStoredRecord(data, pendingCloudSync = false) {
+            const record = {
+                version: 1,
+                updatedAt: Date.now(),
+                pendingCloudSync: Boolean(pendingCloudSync),
+                data: data
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+            return record;
+        }
+
+        window.applyRemoteData = (remoteData, remoteUpdatedAt = 0) => {
+            const currentRec = readStoredRecord();
+            if (currentRec && currentRec.pendingCloudSync) return;
+            if (currentRec && currentRec.updatedAt && remoteUpdatedAt && currentRec.updatedAt > remoteUpdatedAt) {
+                return;
+            }
+            appData = remoteData;
+            writeStoredRecord(appData, false);
             refreshAll();
         };
 
-        function saveToLocalCache() {
-            try {
-                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appData));
-            } catch (e) {
-                console.error('Local cache error:', e);
+        function loadData() {
+            const stored = readStoredRecord();
+            if (stored && stored.data) {
+                appData = stored.data;
+                return;
+            }
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            writeStoredRecord(appData, false);
+        }
+
+        function saveToLocalCache(pendingCloudSync = false) {
+            return writeStoredRecord(appData, pendingCloudSync);
+        }
+
+        // ==================== ONLINE / OFFLINE STATUS & SYNC ====================
+        window.setSyncingBadge = function(text) {
+            const badge = document.getElementById('db-status-badge');
+            const txt = document.getElementById('db-status-text');
+            if (!badge || !txt) return;
+            badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold shadow-sm transition-colors';
+            txt.textContent = text;
+        };
+
+        window.updateConnectionBadge = function() {
+            const badge = document.getElementById('db-status-badge');
+            const txt = document.getElementById('db-status-text');
+            const icon = document.getElementById('db-status-icon');
+            if (!badge || !txt) return;
+
+            const isOnline = navigator.onLine;
+            if (isOnline) {
+                badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shadow-sm transition-colors';
+                txt.textContent = 'Mode Online';
+                if (icon) icon.setAttribute('data-lucide', 'wifi');
+            } else {
+                badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-semibold shadow-sm transition-colors';
+                txt.textContent = 'Mode Offline';
+                if (icon) icon.setAttribute('data-lucide', 'wifi-off');
+            }
+            lucide.createIcons();
+        };
+
+        window.flushPendingSync = async function() {
+            updateConnectionBadge();
+            const stored = readStoredRecord();
+            const hasPending = Boolean(stored && stored.pendingCloudSync);
+            if (!navigator.onLine) return;
+
+            if (window._dbBridge && window._dbBridge.ready) {
+                const ok = await window._dbBridge.saveDoc(appData, stored ? stored.updatedAt : Date.now());
+                if (ok) {
+                    writeStoredRecord(appData, false);
+                    if (hasPending) {
+                        showToast("Koneksi online: perubahan offline berhasil disinkronkan");
+                    }
+                }
+            }
+        };
+
+        async function persistData(showFeedback = false, customMsg = null) {
+            const rec = saveToLocalCache(true);
+            refreshAll();
+
+            if (navigator.onLine && window._dbBridge && window._dbBridge.ready) {
+                const ok = await window._dbBridge.saveDoc(appData, rec.updatedAt);
+                if (ok) {
+                    saveToLocalCache(false);
+                    if (showFeedback) showToast(customMsg || "Data berhasil disimpan & disinkronkan (Mode Online)");
+                    return;
+                }
+            }
+
+            updateConnectionBadge();
+            if (showFeedback) {
+                showToast(customMsg || "Data disimpan ke penyimpanan lokal (Mode Offline)");
             }
         }
 
@@ -1028,8 +1136,7 @@
 
         function updateMeta(field, value) {
             appData.meta[field] = value;
-            saveToLocalCache();
-            localStorage.setItem(PENDING_SYNC_KEY, '1');
+            saveToLocalCache(true);
             document.getElementById('sidebar-kelurahan').textContent = `Kel. ${appData.meta.kelurahan}`;
             document.getElementById('sidebar-status-text').textContent = appData.meta.status;
         }
@@ -1556,6 +1663,16 @@
             renderPrintReport();
             lucide.createIcons();
         }
+
+        window.addEventListener('storage', (event) => {
+            if (event.key !== STORAGE_KEY || !event.newValue) return;
+            const stored = readStoredRecord();
+            if (stored && stored.data) {
+                appData = stored.data;
+                refreshAll();
+                showToast("Data diperbarui dari tab lain");
+            }
+        });
 
         window.addEventListener('offline', () => {
             updateConnectionBadge();
