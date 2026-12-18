@@ -427,6 +427,10 @@
                     <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                     <span>Kerusakan & Kebutuhan</span>
                 </button>
+                <button onclick="switchTab('laporan')" id="nav-laporan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Laporan & Cetak</span>
+                </button>
                 <div class="pt-3 mt-3 border-t border-slate-800 space-y-1">
                     <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-amber-300 hover:bg-navy-800 hover:text-amber-200">
                         <i data-lucide="key-round" class="w-4 h-4"></i>
@@ -481,6 +485,10 @@
                 <p id="page-subtitle" class="text-xs md:text-sm text-slate-500 mt-0.5">Pemantauan real-time dampak banjir, pengungsian, dan kebutuhan logistik tingkat kelurahan.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <button onclick="switchTab('laporan'); window.print();" class="flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    Cetak
+                </button>
                 <button onclick="saveExplicitly()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     Simpan
