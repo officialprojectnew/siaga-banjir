@@ -485,6 +485,10 @@
                 <p id="page-subtitle" class="text-xs md:text-sm text-slate-500 mt-0.5">Pemantauan real-time dampak banjir, pengungsian, dan kebutuhan logistik tingkat kelurahan.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openAppsScriptModal()" class="flex items-center gap-2 bg-white hover:bg-slate-50 text-teal-700 border border-teal-200 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    Apps Script
+                </button>
                 <button onclick="switchTab('laporan'); window.print();" class="flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-sm transition">
                     <i data-lucide="printer" class="w-4 h-4"></i>
                     Cetak
@@ -997,6 +1001,7 @@
         const LOCAL_DATA_KEY = 'siagabanjir_kelurahan_data_v1';
         const PENDING_SYNC_KEY = 'siagabanjir_kelurahan_pending_sync_v1';
         const APPS_SCRIPT_URL_KEY = 'siagabanjir_apps_script_url_v1';
+        const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwlO4I0hycuKA7vcTojb4dK2k2Q5ioW0ARgPWsEmtlXK9fHDMbgzYoMQy7yipeouRbdVQ/exec';
         const ADMIN_AUTH_KEY = 'siagabanjir_admin_auth_v1';
         const ADMIN_SESSION_LOCAL_KEY = 'siagabanjir_admin_session_v1';
         const ADMIN_SESSION_KEY = 'siagabanjir_admin_session_active';
@@ -1355,7 +1360,8 @@ function doPost(e) {
         }
 
         function getAppsScriptUrl() {
-            return (localStorage.getItem(APPS_SCRIPT_URL_KEY) || '').trim();
+            const saved = (localStorage.getItem(APPS_SCRIPT_URL_KEY) || '').trim();
+            return saved || DEFAULT_APPS_SCRIPT_URL;
         }
 
         function setAppsScriptUrl(url) {
@@ -1563,7 +1569,7 @@ function doPost(e) {
         }
 
         function openAppsScriptModal() {
-            const currentUrl = getAppsScriptUrl();
+            const currentUrl = getAppsScriptUrl() || DEFAULT_APPS_SCRIPT_URL;
             const escapedCode = APPS_SCRIPT_CODE.replace(/</g, '&lt;').replace(/>/g, '&gt;');
             openModal('Konfigurasi Google Apps Script Web App', `
                 <div class="space-y-4 text-xs">
