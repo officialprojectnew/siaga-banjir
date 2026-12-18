@@ -927,7 +927,28 @@
                     </div>
                 </div>
 
+                <!-- Ringkasan Laporan untuk Cetak -->
+                <div id="print-summary-content" class="space-y-5 text-xs text-slate-800"></div>
+
+                <!-- Blok Tanda Tangan Resmi -->
+                <div class="mt-10 pt-6 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+                    <div class="text-slate-600 space-y-1">
+                        <p>Tanggal Laporan: <strong id="print-tanggal" class="text-slate-900"></strong></p>
+                        <p>Waktu Pemutakhiran: <strong id="print-waktu" class="text-slate-900"></strong> WIB</p>
+                        <p>Status Tanggap: <strong id="print-status" class="text-slate-900"></strong></p>
+                    </div>
+                    <div class="text-center sm:text-right">
+                        <p><span id="print-sign-kota"></span>, <span id="print-sign-date"></span></p>
+                        <p class="font-bold text-slate-900 mt-1">Lurah <span id="print-sign-kelurahan"></span></p>
+                        <div class="h-14"></div>
+                        <p class="font-extrabold underline text-slate-900" id="print-sign-lurah"></p>
+                    </div>
+                </div>
+
                 <div class="no-print mt-8 pt-6 border-t border-slate-200 flex flex-wrap justify-center gap-3">
+                    <button onclick="window.print()" class="flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan
+                    </button>
                     <button onclick="saveExplicitly()" class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
                         <i data-lucide="save" class="w-4 h-4"></i> Simpan Data
                     </button>
@@ -1930,13 +1951,18 @@ function doPost(e) {
         }
 
         function updateCharts() {
-            const labels = appData.wilayah.map(x => x.rw);
-            const kkData = appData.wilayah.map(x => x.kk);
-            const jiwaData = appData.wilayah.map(x => x.jiwa);
-            const mengungsiData = appData.wilayah.map(x => x.mengungsi);
+            const barCanvas = document.getElementById('barChart');
+            const doughCanvas = document.getElementById('doughnutChart');
+            if (!barCanvas || !doughCanvas || typeof Chart === 'undefined') return;
+
+            const wilayahList = Array.isArray(appData.wilayah) ? appData.wilayah : [];
+            const labels = wilayahList.map(x => x.rw);
+            const kkData = wilayahList.map(x => Number(x.kk || 0));
+            const jiwaData = wilayahList.map(x => Number(x.jiwa || 0));
+            const mengungsiData = wilayahList.map(x => Number(x.mengungsi || 0));
 
             if (barChartInstance) barChartInstance.destroy();
-            const ctxBar = document.getElementById('barChart').getContext('2d');
+            const ctxBar = barCanvas.getContext('2d');
             barChartInstance = new Chart(ctxBar, {
                 type: 'bar',
                 data: {
@@ -1956,10 +1982,10 @@ function doPost(e) {
             });
 
             const statusCounts = { 'Awas / Evakuasi': 0, 'Siaga': 0, 'Waspada': 0, 'Surut': 0, 'Aman': 0 };
-            appData.wilayah.forEach(x => { statusCounts[x.status] = (statusCounts[x.status] || 0) + 1; });
+            wilayahList.forEach(x => { statusCounts[x.status] = (statusCounts[x.status] || 0) + 1; });
 
             if (doughnutChartInstance) doughnutChartInstance.destroy();
-            const ctxDough = document.getElementById('doughnutChart').getContext('2d');
+            const ctxDough = doughCanvas.getContext('2d');
             doughnutChartInstance = new Chart(ctxDough, {
                 type: 'doughnut',
                 data: {
@@ -2415,10 +2441,12 @@ function doPost(e) {
             renderKebutuhanTable();
             renderPrintReport();
             updateNetworkBadge();
-            lucide.createIcons();
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                lucide.createIcons();
+            }
         }
 
-        window.onload = async function() {
+        window.addEventListener('DOMContentLoaded', async function() {
             try {
                 await ensureDefaultAdminAuth();
                 const authenticated = isAdminAuthenticated();
@@ -2430,7 +2458,7 @@ function doPost(e) {
                 console.error('Init error:', err);
                 setAuthOverlayVisible(!isAdminAuthenticated());
             }
-        };
+        });
     </script>
 </body>
 </html>
