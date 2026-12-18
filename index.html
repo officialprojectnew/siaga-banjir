@@ -459,7 +459,7 @@
             <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)">
             <button onclick="resetToDefault()" class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-red-900/60 text-slate-300 hover:text-red-200 py-2 px-3 rounded-xl text-xs font-medium transition border border-slate-700">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                Reset Data Contoh
+                Reset Data
             </button>
             <button onclick="openAppsScriptModal()" class="w-full flex items-center justify-center gap-2 bg-navy-800 hover:bg-slate-700 text-teal-300 py-2 px-3 rounded-xl text-xs font-semibold transition border border-teal-700/50">
                 <i data-lucide="database" class="w-3.5 h-3.5"></i>
@@ -1783,7 +1783,7 @@ function doPost(e) {
 
         function resetToDefault() {
             showConfirm(
-                "Reset Data Contoh",
+                "Reset Data",
                 "Yakin ingin mereset seluruh data kembali ke data contoh awal?",
                 () => {
                     appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
