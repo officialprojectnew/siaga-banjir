@@ -53,6 +53,52 @@
 </head>
 <body class="flex flex-col md:flex-row min-h-screen antialiased">
 
+    <!-- Auth Gate Overlay (Login Admin) -->
+    <div id="auth-overlay" class="no-print fixed inset-0 z-[100] bg-navy-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="bg-navy-900 px-6 py-5 text-white flex items-center gap-3 border-b border-slate-800">
+                <div class="bg-navy-800 p-1.5 rounded-xl border border-amber-400/50 shrink-0">
+                    <svg viewBox="0 0 144 172" class="w-8 h-10 overflow-visible" aria-label="Logo Kota Bekasi" role="img">
+                        <path d="M34 5 H110 V17 C122 18 130 23 130 35 V89 C130 119 101 134 72 143 C43 134 14 119 14 89 V35 C14 23 22 18 34 17 Z" fill="#15803d" stroke="#eab308" stroke-width="5.6"/>
+                        <path d="M17 98 H127 V92 C127 117 99 131 72 139 C45 131 17 117 17 92 Z" fill="#0284c7"/>
+                        <polygon points="55,85 55,28 72,11 89,28 89,85" fill="#ffffff"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="font-bold text-lg leading-tight">Login Admin SiagaBanjir</h2>
+                    <p class="text-xs text-teal-400">Sitrep Banjir Tingkat Kelurahan</p>
+                </div>
+            </div>
+            <form id="login-form" onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Username Admin</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="admin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 pr-10 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Tampilkan/Sembunyikan Password">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="login-remember" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                    <span>Ingat sesi di browser ini</span>
+                </label>
+                <p id="login-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+                <button type="submit" class="w-full flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    Masuk ke Dashboard
+                </button>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600">
+                    Default awal: <strong>admin</strong> / <strong>admin123</strong>. Segera ganti melalui menu <strong>Ubah Password</strong> setelah masuk.
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Mobile Top Header -->
     <div class="no-print md:hidden bg-navy-900 text-white p-4 flex items-center justify-between sticky top-0 z-40 shadow-md">
         <div class="flex items-center gap-2.5">
@@ -153,6 +199,9 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
+            <button onclick="openChangePasswordModal()" class="p-2 rounded-lg bg-navy-800 hover:bg-slate-700 text-amber-300" title="Ubah Password">
+                <i data-lucide="key-round" class="w-5 h-5"></i>
+            </button>
             <button onclick="saveExplicitly()" class="p-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white" title="Simpan Data">
                 <i data-lucide="save" class="w-5 h-5"></i>
             </button>
@@ -301,6 +350,16 @@
                     <i data-lucide="printer" class="w-4 h-4"></i>
                     <span>Laporan & Cetak</span>
                 </button>
+                <div class="pt-3 mt-3 border-t border-slate-800 space-y-1">
+                    <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-amber-300 hover:bg-navy-800 hover:text-amber-200">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                        <span>Ubah Password</span>
+                    </button>
+                    <button onclick="handleAdminLogout()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-red-300 hover:bg-red-950/60 hover:text-red-200">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Keluar (Logout)</span>
+                    </button>
+                </div>
             </nav>
         </div>
 
@@ -786,6 +845,9 @@
         const LOCAL_DATA_KEY = 'siagabanjir_kelurahan_data_v1';
         const PENDING_SYNC_KEY = 'siagabanjir_kelurahan_pending_sync_v1';
         const APPS_SCRIPT_URL_KEY = 'siagabanjir_apps_script_url_v1';
+        const ADMIN_AUTH_KEY = 'siagabanjir_admin_auth_v1';
+        const ADMIN_SESSION_LOCAL_KEY = 'siagabanjir_admin_session_v1';
+        const ADMIN_SESSION_KEY = 'siagabanjir_admin_session_active';
         const IDB_NAME = 'SiagaBanjirDB';
         const IDB_STORE = 'sitrep_store';
         const IDB_RECORD_KEY = 'kelurahan_aktif';
@@ -913,6 +975,163 @@ function doPost(e) {
         let modalSubmitHandler = null;
         let metaSaveTimer = null;
         let idbDb = null;
+
+        // ==================== ADMIN AUTH & PASSWORD ====================
+        async function hashPasswordSHA256(plainText) {
+            if (window.crypto && window.crypto.subtle) {
+                const enc = new TextEncoder().encode(plainText);
+                const buf = await window.crypto.subtle.digest('SHA-256', enc);
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            return 'fallback_' + btoa(unescape(encodeURIComponent(plainText)));
+        }
+
+        async function ensureDefaultAdminAuth() {
+            const existing = localStorage.getItem(ADMIN_AUTH_KEY);
+            if (existing) {
+                try {
+                    const parsed = JSON.parse(existing);
+                    if (parsed && parsed.username && parsed.passwordHash) return parsed;
+                } catch (e) { /* recreate */ }
+            }
+            const defaultAuth = {
+                username: 'admin',
+                passwordHash: await hashPasswordSHA256('admin123'),
+                updatedAt: new Date().toISOString()
+            };
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(defaultAuth));
+            return defaultAuth;
+        }
+
+        function isAdminAuthenticated() {
+            return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true' || localStorage.getItem(ADMIN_SESSION_LOCAL_KEY) === 'true';
+        }
+
+        function setAuthOverlayVisible(visible) {
+            const overlay = document.getElementById('auth-overlay');
+            if (!overlay) return;
+            if (visible) {
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                const passInput = document.getElementById('login-password');
+                if (passInput) passInput.value = '';
+            } else {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            const icon = btn.querySelector('i');
+            if (icon) {
+                icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            }
+        }
+
+        async function handleAdminLogin(event) {
+            event.preventDefault();
+            const errEl = document.getElementById('login-error');
+            errEl.classList.add('hidden');
+
+            const usernameInput = (document.getElementById('login-username').value || '').trim().toLowerCase();
+            const passwordInput = document.getElementById('login-password').value || '';
+            const remember = document.getElementById('login-remember').checked;
+
+            const auth = await ensureDefaultAdminAuth();
+            const inputHash = await hashPasswordSHA256(passwordInput);
+
+            if (usernameInput === auth.username.toLowerCase() && inputHash === auth.passwordHash) {
+                sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+                if (remember) localStorage.setItem(ADMIN_SESSION_LOCAL_KEY, 'true');
+                else localStorage.removeItem(ADMIN_SESSION_LOCAL_KEY);
+                setAuthOverlayVisible(false);
+                showToast(`Selamat datang, ${auth.username}`);
+                refreshAll();
+            } else {
+                errEl.textContent = 'Username atau password admin tidak valid.';
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function handleAdminLogout() {
+            showConfirm(
+                'Keluar dari Sesi Admin',
+                'Apakah Anda yakin ingin keluar dari dashboard admin?',
+                () => {
+                    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                    localStorage.removeItem(ADMIN_SESSION_LOCAL_KEY);
+                    setAuthOverlayVisible(true);
+                    showToast('Anda telah keluar dari sesi admin');
+                }
+            );
+        }
+
+        function openChangePasswordModal() {
+            const auth = JSON.parse(localStorage.getItem(ADMIN_AUTH_KEY) || '{"username":"admin"}');
+            openModal('Ubah Password Admin', `
+                <div class="space-y-3 text-xs">
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">Username Admin</label>
+                        <input type="text" name="username" value="${auth.username}" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">Password Saat Ini</label>
+                        <div class="relative">
+                            <input type="password" id="cp-current" name="currentPassword" required class="w-full px-3 py-2 pr-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none">
+                            <button type="button" onclick="togglePasswordVisibility('cp-current', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">Password Baru (min. 6 karakter)</label>
+                        <div class="relative">
+                            <input type="password" id="cp-new" name="newPassword" required minlength="6" class="w-full px-3 py-2 pr-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none">
+                            <button type="button" onclick="togglePasswordVisibility('cp-new', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold text-slate-600 block mb-1">Konfirmasi Password Baru</label>
+                        <div class="relative">
+                            <input type="password" id="cp-confirm" name="confirmPassword" required minlength="6" class="w-full px-3 py-2 pr-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none">
+                            <button type="button" onclick="togglePasswordVisibility('cp-confirm', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `, async (fd) => {
+                const newUsername = (fd.get('username') || '').trim().toLowerCase();
+                const currentPassword = fd.get('currentPassword') || '';
+                const newPassword = fd.get('newPassword') || '';
+                const confirmPassword = fd.get('confirmPassword') || '';
+
+                const currentAuth = await ensureDefaultAdminAuth();
+                const currentHash = await hashPasswordSHA256(currentPassword);
+
+                if (currentHash !== currentAuth.passwordHash) {
+                    showToast('Password saat ini salah; perubahan dibatalkan');
+                    return;
+                }
+                if (newPassword.length < 6) {
+                    showToast('Password baru minimal 6 karakter');
+                    return;
+                }
+                if (newPassword !== confirmPassword) {
+                    showToast('Konfirmasi password baru tidak cocok');
+                    return;
+                }
+
+                const updatedAuth = {
+                    username: newUsername || currentAuth.username,
+                    passwordHash: await hashPasswordSHA256(newPassword),
+                    updatedAt: new Date().toISOString()
+                };
+                localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify(updatedAuth));
+                showToast('Password & username admin berhasil diperbarui');
+            });
+        }
 
         function getAppsScriptUrl() {
             return (localStorage.getItem(APPS_SCRIPT_URL_KEY) || '').trim();
@@ -1976,8 +2195,10 @@ function doPost(e) {
         }
 
         window.onload = async function() {
+            await ensureDefaultAdminAuth();
             await loadData();
             refreshAll();
+            setAuthOverlayVisible(!isAdminAuthenticated());
         };
     </script>
 </body>
